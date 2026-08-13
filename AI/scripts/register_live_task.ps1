@@ -1,6 +1,7 @@
 ﻿param(
   [string]$TaskName = "EV-Live-Connector-Hourly",
-  [string]$BatPath = ""
+  [string]$BatPath = "",
+  [int]$IntervalMinutes = 15
 )
 
 if (-not $BatPath) {
@@ -13,21 +14,28 @@ if (-not (Test-Path $BatPath)) {
 
 $action = New-ScheduledTaskAction -Execute $BatPath -WorkingDirectory (Split-Path $BatPath -Parent)
 
-# Every 30 minutes at :05 and :35 past each hour.
+# Runs at :05, then every IntervalMinutes (default 15 -> :05, :20, :35, :50).
+$offsets = @(5)
+while ($offsets[-1] + $IntervalMinutes -lt 60) {
+  $offsets += $offsets[-1] + $IntervalMinutes
+}
+
 $now = Get-Date
 $hourStart = $now.Date.AddHours($now.Hour)
-$at05 = $hourStart.AddMinutes(5)
-$at35 = $hourStart.AddMinutes(35)
-if ($now -lt $at05) {
-  $start = $at05
-} elseif ($now -lt $at35) {
-  $start = $at35
-} else {
-  $start = $hourStart.AddHours(1).AddMinutes(5)
+$start = $null
+foreach ($offset in $offsets) {
+  $candidate = $hourStart.AddMinutes($offset)
+  if ($now -lt $candidate) {
+    $start = $candidate
+    break
+  }
+}
+if (-not $start) {
+  $start = $hourStart.AddHours(1).AddMinutes($offsets[0])
 }
 
 $trigger = New-ScheduledTaskTrigger -Once -At $start `
-  -RepetitionInterval (New-TimeSpan -Minutes 30) `
+  -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes) `
   -RepetitionDuration (New-TimeSpan -Days 9999)
 
 $settings = New-ScheduledTaskSettingsSet `
@@ -37,7 +45,7 @@ $settings = New-ScheduledTaskSettingsSet `
   -MultipleInstances IgnoreNew `
   -RestartCount 3 `
   -RestartInterval (New-TimeSpan -Minutes 5) `
-  -ExecutionTimeLimit (New-TimeSpan -Minutes 30) `
+  -ExecutionTimeLimit (New-TimeSpan -Minutes ([Math]::Max($IntervalMinutes - 1, 10))) `
   -WakeToRun
 
 Register-ScheduledTask `
@@ -45,10 +53,10 @@ Register-ScheduledTask `
   -Action $action `
   -Trigger $trigger `
   -Settings $settings `
-  -Description "30-minute TDX live connector extraction (auto-restart on failure)" `
+  -Description "TDX live connector extraction every $IntervalMinutes minutes" `
   -Force | Out-Null
 
 Enable-ScheduledTask -TaskName $TaskName | Out-Null
-Write-Output "Registered task: $TaskName (every 30 minutes)"
+Write-Output "Registered task: $TaskName (every $IntervalMinutes minutes)"
 Write-Output "Batch: $BatPath"
 Get-ScheduledTaskInfo -TaskName $TaskName | Select-Object LastRunTime, LastTaskResult, NextRunTime | Format-List

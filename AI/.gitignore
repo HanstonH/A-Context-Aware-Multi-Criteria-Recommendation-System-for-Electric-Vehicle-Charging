@@ -9,3 +9,6 @@ env/
 
 __pycache__/
 *.pyc
+
+Algorithm/models/*.joblib
+Algorithm/models/availability_model_*.joblib

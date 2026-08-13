@@ -1,0 +1,142 @@
+{
+  "data_root": "C:\\Users\\mcu\\SynologyDrive\\ev-data",
+  "snapshot_interval_minutes": 15,
+  "horizons": {
+    "15min": {
+      "steps": 1,
+      "minutes": 15
+    },
+    "30min": {
+      "steps": 2,
+      "minutes": 30
+    },
+    "1h": {
+      "steps": 4,
+      "minutes": 60
+    },
+    "2h": {
+      "steps": 8,
+      "minutes": 120
+    },
+    "4h": {
+      "steps": 16,
+      "minutes": 240
+    }
+  },
+  "train_rows": 6375215,
+  "val_rows": 731800,
+  "test_rows": 1836465,
+  "train_date_range": [
+    "2026-07-02 19:00:00+08:00",
+    "2026-08-03 04:00:00+08:00"
+  ],
+  "test_date_range": [
+    "2026-08-05 22:15:00+08:00",
+    "2026-08-13 16:00:00+08:00"
+  ],
+  "models": {
+    "15min": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\availability_model_15min.joblib",
+      "model_name": "XGBoost",
+      "threshold": 0.2,
+      "label_col": "avail_15min",
+      "minutes": 15
+    },
+    "30min": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\availability_model_30min.joblib",
+      "model_name": "XGBoost",
+      "threshold": 0.26,
+      "label_col": "avail_30min",
+      "minutes": 30
+    },
+    "1h": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\availability_model_1h.joblib",
+      "model_name": "XGBoost",
+      "threshold": 0.2,
+      "label_col": "avail_1h",
+      "minutes": 60
+    },
+    "2h": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\availability_model_2h.joblib",
+      "model_name": "XGBoost",
+      "threshold": 0.2,
+      "label_col": "avail_2h",
+      "minutes": 120
+    },
+    "4h": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\availability_model_4h.joblib",
+      "model_name": "XGBoost",
+      "threshold": 0.2,
+      "label_col": "avail_4h",
+      "minutes": 240
+    }
+  },
+  "test_metrics": [
+    {
+      "horizon": "15min",
+      "model": "XGBoost",
+      "threshold": 0.2,
+      "f1": 0.9964526158798103,
+      "macro_f1": 0.9885063451645387,
+      "roc_auc": 0.9978593511500963,
+      "accuracy": 0.9940000909907634,
+      "minutes": 15,
+      "naive_f1": 0.9963393261792641,
+      "beats_naive": true,
+      "test_rows": 1824361
+    },
+    {
+      "horizon": "30min",
+      "model": "XGBoost",
+      "threshold": 0.26,
+      "f1": 0.9941524620440976,
+      "macro_f1": 0.9809000519595319,
+      "roc_auc": 0.9963509772164848,
+      "accuracy": 0.9900951750393114,
+      "minutes": 30,
+      "naive_f1": 0.9937286868248315,
+      "beats_naive": true,
+      "test_rows": 1812450
+    },
+    {
+      "horizon": "1h",
+      "model": "XGBoost",
+      "threshold": 0.2,
+      "f1": 0.9911228182467197,
+      "macro_f1": 0.9705563702081412,
+      "roc_auc": 0.9936524047941363,
+      "accuracy": 0.9849220848945995,
+      "minutes": 60,
+      "naive_f1": 0.9901879072337543,
+      "beats_naive": true,
+      "test_rows": 1793683
+    },
+    {
+      "horizon": "2h",
+      "model": "XGBoost",
+      "threshold": 0.2,
+      "f1": 0.987655354284158,
+      "macro_f1": 0.9583547170663382,
+      "roc_auc": 0.9900620988462696,
+      "accuracy": 0.9789699531961507,
+      "minutes": 120,
+      "naive_f1": 0.9859067832423705,
+      "beats_naive": true,
+      "test_rows": 1767376
+    },
+    {
+      "horizon": "4h",
+      "model": "XGBoost",
+      "threshold": 0.2,
+      "f1": 0.9845352086359043,
+      "macro_f1": 0.9468632933970189,
+      "roc_auc": 0.9853773210071529,
+      "accuracy": 0.9735712564698779,
+      "minutes": 240,
+      "naive_f1": 0.9813960634871097,
+      "beats_naive": true,
+      "test_rows": 1722405
+    }
+  ],
+  "target": ">=1 free connector at each horizon"
+}

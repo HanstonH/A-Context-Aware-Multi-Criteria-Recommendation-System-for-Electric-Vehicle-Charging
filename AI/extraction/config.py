@@ -17,5 +17,5 @@ REQUEST_INTERVAL_SEC = float(os.getenv("EV_EXTRACT_INTERVAL_SEC", "2.5"))
 # IANA timezone for live archive folders.
 TIMEZONE = os.getenv("EV_EXTRACT_TIMEZONE", "Asia/Taipei")
 
-# Live connector snapshot interval (minutes). Use 30 for station-finder models.
-LIVE_INTERVAL_MINUTES = int(os.getenv("EV_LIVE_INTERVAL_MINUTES", "30"))
+# Live connector snapshot interval (minutes).
+LIVE_INTERVAL_MINUTES = int(os.getenv("EV_LIVE_INTERVAL_MINUTES", "15"))

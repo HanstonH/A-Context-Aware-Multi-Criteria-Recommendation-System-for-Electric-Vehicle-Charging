@@ -28,7 +28,7 @@ def _write(data: dict[str, Any]) -> None:
 
 
 def _next_refresh_local() -> datetime:
-    """Next scheduled run at :05 and :35 past each hour (30-min cadence)."""
+    """Next scheduled run aligned to LIVE_INTERVAL_MINUTES (first offset at :05)."""
     local = now_local()
     interval = max(1, LIVE_INTERVAL_MINUTES)
     offsets = [5]
