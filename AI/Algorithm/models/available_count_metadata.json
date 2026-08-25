@@ -1,0 +1,73 @@
+{
+  "data_root": "C:\\Users\\mcu\\SynologyDrive\\ev-data",
+  "snapshot_interval_minutes": 15,
+  "horizons": {
+    "15min": {
+      "steps": 1,
+      "minutes": 15
+    },
+    "30min": {
+      "steps": 2,
+      "minutes": 30
+    }
+  },
+  "train_rows": 6602711,
+  "val_rows": 756482,
+  "test_rows": 1900986,
+  "train_date_range": [
+    "2026-07-02 19:00:00+08:00",
+    "2026-08-04 00:30:00+08:00"
+  ],
+  "test_date_range": [
+    "2026-08-06 21:00:00+08:00",
+    "2026-08-14 20:30:00+08:00"
+  ],
+  "models": {
+    "15min": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\available_count_model_15min.joblib",
+      "model_name": "RandomForest",
+      "label_col": "count_15min",
+      "minutes": 15
+    },
+    "30min": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\available_count_model_30min.joblib",
+      "model_name": "RandomForest",
+      "label_col": "count_30min",
+      "minutes": 30
+    }
+  },
+  "test_metrics": [
+    {
+      "horizon": "15min",
+      "minutes": 15,
+      "test_rows": 1888388,
+      "model": "RandomForest",
+      "mae_clipped": 0.05552248796327873,
+      "rmse_clipped": 0.2973699060395466,
+      "mae_raw": 0.07425104039825005,
+      "exact_match": 0.9535227929853399,
+      "within_1": 0.993909620268716,
+      "pct_raw_over_total": 0.00023300296337405236,
+      "pct_raw_under_zero": 0.0,
+      "naive_mae": 0.05468314774294266,
+      "beats_naive": false
+    },
+    {
+      "horizon": "30min",
+      "minutes": 30,
+      "test_rows": 1876135,
+      "model": "RandomForest",
+      "mae_clipped": 0.08786574526886391,
+      "rmse_clipped": 0.38065875340293925,
+      "mae_raw": 0.11329723682822622,
+      "exact_match": 0.9281602869729524,
+      "within_1": 0.9892944804078597,
+      "pct_raw_over_total": 8.368267741926888e-05,
+      "pct_raw_under_zero": 0.0,
+      "naive_mae": 0.09001271230481815,
+      "beats_naive": true
+    }
+  ],
+  "target": "future available_points count at each horizon",
+  "inference": "clip(round(raw_pred), 0, total_connectors)"
+}

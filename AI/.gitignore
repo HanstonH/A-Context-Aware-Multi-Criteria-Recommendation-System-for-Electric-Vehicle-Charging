@@ -12,3 +12,4 @@ __pycache__/
 
 Algorithm/models/*.joblib
 Algorithm/models/availability_model_*.joblib
+Algorithm/models/available_count_model_*.joblib
