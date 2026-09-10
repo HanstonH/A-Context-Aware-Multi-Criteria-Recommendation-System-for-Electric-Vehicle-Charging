@@ -1,0 +1,104 @@
+{
+  "data_root": "C:\\Users\\mcu\\SynologyDrive\\ev-data",
+  "snapshot_interval_minutes": 15,
+  "horizons": {
+    "15min": {
+      "steps": 1,
+      "minutes": 15
+    },
+    "30min": {
+      "steps": 2,
+      "minutes": 30
+    },
+    "1h": {
+      "steps": 4,
+      "minutes": 60
+    },
+    "2h": {
+      "steps": 8,
+      "minutes": 120
+    }
+  },
+  "target": "future unavailable_points = total_connectors - available_points",
+  "inference": "pred_unavailable = clip(round(raw), 0, total); pred_available = total - pred_unavailable",
+  "models": {
+    "15min": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\unavailable_count_model_15min.joblib",
+      "model_name": "RandomForest",
+      "label_col": "unavail_count_15min",
+      "minutes": 15
+    },
+    "30min": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\unavailable_count_model_30min.joblib",
+      "model_name": "XGBoost",
+      "label_col": "unavail_count_30min",
+      "minutes": 30
+    },
+    "1h": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\unavailable_count_model_1h.joblib",
+      "model_name": "XGBoost",
+      "label_col": "unavail_count_1h",
+      "minutes": 60
+    },
+    "2h": {
+      "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\unavailable_count_model_2h.joblib",
+      "model_name": "XGBoost",
+      "label_col": "unavail_count_2h",
+      "minutes": 120
+    }
+  },
+  "test_metrics": [
+    {
+      "horizon": "15min",
+      "minutes": 15,
+      "test_rows": 2362210,
+      "model": "RandomForest",
+      "mae_clipped": 0.05407393923486904,
+      "rmse_clipped": 0.2907421730916844,
+      "mae_raw": 0.07178286911911096,
+      "exact_match": 0.955196616727556,
+      "within_1": 0.993658057497005,
+      "naive_mae": 0.053486777212864225,
+      "beats_naive": false
+    },
+    {
+      "horizon": "30min",
+      "minutes": 30,
+      "test_rows": 2343721,
+      "model": "XGBoost",
+      "mae_clipped": 0.0858075683923129,
+      "rmse_clipped": 0.37418287742586165,
+      "mae_raw": 0.11492792516946793,
+      "exact_match": 0.9304494860949746,
+      "within_1": 0.989127545471496,
+      "naive_mae": 0.08613653246269501,
+      "beats_naive": true
+    },
+    {
+      "horizon": "1h",
+      "minutes": 60,
+      "test_rows": 2312707,
+      "model": "XGBoost",
+      "mae_clipped": 0.12255378653672946,
+      "rmse_clipped": 0.4639079365383299,
+      "mae_raw": 0.1627202332019806,
+      "exact_match": 0.903039598185157,
+      "within_1": 0.9835405003746691,
+      "naive_mae": 0.12868858874038086,
+      "beats_naive": true
+    },
+    {
+      "horizon": "2h",
+      "minutes": 120,
+      "test_rows": 2262610,
+      "model": "XGBoost",
+      "mae_clipped": 0.16189577523302734,
+      "rmse_clipped": 0.5422794747962906,
+      "mae_raw": 0.21223700046539307,
+      "exact_match": 0.8740587197970485,
+      "within_1": 0.977215251413191,
+      "naive_mae": 0.17666721175987024,
+      "beats_naive": true
+    }
+  ]
+}

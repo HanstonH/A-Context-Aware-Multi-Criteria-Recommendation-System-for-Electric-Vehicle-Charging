@@ -11,16 +11,16 @@
       "minutes": 30
     }
   },
-  "train_rows": 6602711,
-  "val_rows": 756482,
-  "test_rows": 1900986,
+  "train_rows": 8257702,
+  "val_rows": 946645,
+  "test_rows": 2380820,
   "train_date_range": [
     "2026-07-02 19:00:00+08:00",
-    "2026-08-04 00:30:00+08:00"
+    "2026-08-11 02:30:00+08:00"
   ],
   "test_date_range": [
-    "2026-08-06 21:00:00+08:00",
-    "2026-08-14 20:30:00+08:00"
+    "2026-08-14 15:45:00+08:00",
+    "2026-08-25 21:00:00+08:00"
   ],
   "models": {
     "15min": {
@@ -31,7 +31,7 @@
     },
     "30min": {
       "path": "d:\\Han\\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\\AI\\Algorithm\\models\\available_count_model_30min.joblib",
-      "model_name": "RandomForest",
+      "model_name": "XGBoost",
       "label_col": "count_30min",
       "minutes": 30
     }
@@ -40,31 +40,31 @@
     {
       "horizon": "15min",
       "minutes": 15,
-      "test_rows": 1888388,
+      "test_rows": 2362210,
       "model": "RandomForest",
-      "mae_clipped": 0.05552248796327873,
-      "rmse_clipped": 0.2973699060395466,
-      "mae_raw": 0.07425104039825005,
-      "exact_match": 0.9535227929853399,
-      "within_1": 0.993909620268716,
-      "pct_raw_over_total": 0.00023300296337405236,
+      "mae_clipped": 0.05456881479631362,
+      "rmse_clipped": 0.292500847161055,
+      "mae_raw": 0.07289208123096298,
+      "exact_match": 0.9547491543935552,
+      "within_1": 0.9936605974913323,
+      "pct_raw_over_total": 0.00016086630739858016,
       "pct_raw_under_zero": 0.0,
-      "naive_mae": 0.05468314774294266,
+      "naive_mae": 0.053500323849276735,
       "beats_naive": false
     },
     {
       "horizon": "30min",
       "minutes": 30,
-      "test_rows": 1876135,
-      "model": "RandomForest",
-      "mae_clipped": 0.08786574526886391,
-      "rmse_clipped": 0.38065875340293925,
-      "mae_raw": 0.11329723682822622,
-      "exact_match": 0.9281602869729524,
-      "within_1": 0.9892944804078597,
-      "pct_raw_over_total": 8.368267741926888e-05,
-      "pct_raw_under_zero": 0.0,
-      "naive_mae": 0.09001271230481815,
+      "test_rows": 2343721,
+      "model": "XGBoost",
+      "mae_clipped": 0.08526270831724425,
+      "rmse_clipped": 0.37756956612074016,
+      "mae_raw": 0.11411993205547333,
+      "exact_match": 0.9310950407493042,
+      "within_1": 0.9892521336797341,
+      "pct_raw_over_total": 6.82675113633406e-06,
+      "pct_raw_under_zero": 8.533438920417575e-07,
+      "naive_mae": 0.0861813330170272,
       "beats_naive": true
     }
   ],
