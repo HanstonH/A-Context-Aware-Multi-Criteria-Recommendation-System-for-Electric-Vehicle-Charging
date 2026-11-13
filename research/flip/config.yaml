@@ -1,0 +1,74 @@
+# Flip-prediction research config. Every value here is a starting default or a
+# data-derived choice; see DECISIONS.md for the reason behind each.
+
+paths:
+  raw_live: C:/Users/mcu/SynologyDrive/ev-data/live/raw          # read-only
+  static_master: C:/Users/mcu/SynologyDrive/ev-data/static/processed/stations_master.parquet  # read-only
+  prior_notebook: ../../AI/Algorithm/prediction_model.ipynb       # read-only
+  data: data
+  results: results
+  osm_pbf: data/osm/taiwan-latest.osm.pbf
+
+seed: 42
+interval_minutes: 15          # verified in audit (slot folders are 15-min from 2026-07-12)
+timezone: Asia/Taipei
+
+# Prediction horizons in minutes. Add 30 / 60 here; nothing else changes.
+horizons_minutes: [15]
+
+# Regular-grid window (first day with full 96 slots/day -> last snapshot). Set from audit.
+grid_start: "2026-07-12 00:00"
+grid_end: "2026-08-25 23:45"
+
+# Chronological split on prediction time t (inclusive bounds). Set from audit.
+split:
+  train: ["2026-07-12 00:00", "2026-08-07 23:45"]
+  val:   ["2026-08-08 00:00", "2026-08-14 23:45"]
+  test:  ["2026-08-18 00:00", "2026-08-25 23:45"]
+
+# Out-of-service / stale-feed rules (thresholds set from data in phase 1).
+flags:
+  stuck_full_hours: 24        # FULL runs: median 0.5 h, p95 8 h, p99 32.5 h; >24 h is no plausible session
+  stale_feed_hours: 168       # LastUpdateTime moves with 99.9% of state changes; >7 days = feed frozen
+
+busiest_fraction: 0.20
+
+historical:
+  prior_strength_grid: [0, 1, 5, 20, 50, 200]
+
+xgb:
+  lookback_grid: [4, 8, 16]
+  neighbor_k_grid: [0, 3, 5, 10]
+  tune_row_fraction: 0.25
+  params:
+    n_estimators: 2000
+    learning_rate: 0.05
+    max_depth: 7
+    min_child_weight: 20
+    subsample: 0.8
+    colsample_bytree: 0.8
+    tree_method: hist
+    early_stopping_rounds: 100
+
+weather:
+  lag_minutes: 15             # use obs with obs_time <= t - lag (publication latency guard)
+
+poi:
+  radius_m: null              # set from station density in phase 3
+
+graph:
+  kernel_cutoff_m: null       # set from road-distance distribution in phase 3
+  max_dijkstra_m: 10000
+
+sdgnn:
+  lookback: 8
+  hidden: 64
+  layers: 2
+  topk: 8
+  batch_size: 8               # 16 exceeds the 5 GB VRAM of the Quadro P2200 (spills to shared memory)
+  lr: 0.001
+  weight_decay: 0.0001
+  max_epochs: 40
+  patience: 5
+  dropout: 0.1
+  poi_variant: poi8          # poi8 | poi9

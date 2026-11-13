@@ -1,0 +1,14 @@
+{
+  "city": "Kaohsiung",
+  "morning_hour": 11,
+  "evening_hour": 18,
+  "mean_entropy": {
+    "morning": 2.0794413089752197,
+    "evening": 2.0794413089752197
+  },
+  "mean_top1_weight": {
+    "morning": 0.125,
+    "evening": 0.125
+  },
+  "mean_abs_diff_busiest": 0.0
+}

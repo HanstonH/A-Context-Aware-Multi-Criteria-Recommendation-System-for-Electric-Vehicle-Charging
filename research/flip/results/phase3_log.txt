@@ -1,0 +1,19 @@
+✅ 3.1 weather aligned to grid (lag 15 min, no future values); coverage {'temp': 0.9948865194062586, 'rain': 0.993888709382629}; median dist temp 1.96 km, rain 1.95 km
+   CWA live endpoint check: skipped CWA_API_KEY not set in environment
+                poi8  poi9
+accommodation     19    19
+catering        1027  1020
+education         14    14
+living           611   599
+medical           32    31
+office             0    39
+other             39    38
+shopping         629   623
+transportation   466   454
+✅ 3.2 POI dominant category assigned (radius 300 m from median station NN distance 275 m); 8- and 9-category variants saved
+  dijkstra 64/2735
+  dijkstra 704/2735
+  dijkstra 1344/2735
+  dijkstra 1984/2735
+  dijkstra 2624/2735
+✅ 3.3 road-distance graph built from OSM ({'cutoff_m': 1300.0, 'sigma_m': 331.99542283951763, 'mean_degree': 7.824462460345435, 'median_degree': 7.0, 'isolated': 297, 'snap_median_m': 17.92521678453587, 'snap_p95_m': 58.97659066965754, 'frac_pairs_reachable_within_max': 0.06988149073456412})

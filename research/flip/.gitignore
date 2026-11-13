@@ -1,0 +1,33 @@
+# --- environment ---------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# secrets (CWA_API_KEY etc. are read from the environment, never committed)
+.env
+.env.*
+
+# --- data: rebuilt from raw by phases 1 & 3 (~1 GB) ------------------------
+# panel/grid/labels, CODiS weather cache, CWA live responses, OSM extract + road graph
+data/
+
+# --- large / regenerable results ----------------------------------------
+# SDGNN checkpoints (one per epoch) and row-level predictions (~180 MB)
+results/checkpoints/
+results/preds/
+# archived first Phase-4 pass: keep logs/metrics/figures, drop weights and preds
+results/archive_phase4_adam_coupled_l2/checkpoints/
+results/archive_phase4_adam_coupled_l2/preds/
+# arrays behind the attention figure (the PNG and attention_stats.json are kept)
+results/**/attention_maps.npz
+
+# Kept on purpose: REPORT.md, *_metrics.csv, pairwise_bss.csv, tuning CSVs, sdgnn_log.csv,
+# sdgnn_runs/*.json, phase*_log.txt, figures, audit/, xgb_base_15.json (6.7 MB model).
+
+# --- OS / editor ----------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

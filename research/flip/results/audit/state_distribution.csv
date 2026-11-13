@@ -1,0 +1,6 @@
+state,share_of_observed
+HAS_FREE,0.84137576570631
+"FULL (free=0, charging>0)",0.06152175356152407
+"OOS (free=0, charging=0)",0.09710248073216589
+stale feed (>threshold),0.07129308722453766
+stuck FULL (run>threshold),0.028105225853793638

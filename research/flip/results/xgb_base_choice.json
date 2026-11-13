@@ -1,0 +1,8 @@
+{
+  "15": {
+    "lookback": 4,
+    "k": 5,
+    "best_iteration": 1031,
+    "device": "cpu"
+  }
+}

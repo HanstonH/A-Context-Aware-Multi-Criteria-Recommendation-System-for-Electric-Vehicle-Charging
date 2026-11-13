@@ -1,0 +1,6 @@
+{
+  "lookback": 4,
+  "hidden": 32,
+  "layers": 2,
+  "topk": 8
+}

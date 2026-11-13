@@ -1,0 +1,14 @@
+item,value
+raw source,"TDX LiveStatus JSON, one file per city per slot folder (hour-HH or hour-HH-MM)"
+raw record fields,"StationID, ChargingPointID, ConnectorID, ConnectorType, ConnectorStatus, LastUpdateTime (+ChargedKWH/ChargedPercent on some)"
+ConnectorStatus codes seen,"[np.int64(0), np.int64(1), np.int64(2), np.int64(3)] (1=free, 2=charging, 3=fault per AI/Algorithm/logic.py; 0=offline/unknown); other codes: 0"
+processed daily parquet columns,"StationID:str, available_points:int64, total_connectors:int64, city:str, snapshot_at:str"
+static master columns,"StationID:str, station_name:str, lat:float64, lon:float64, spaces:int64, charging_points:int64, city:str, static_fetched_at:str, cost:float64, parking_cost:float64"
+panel rows,"11,604,835"
+stations in live feed,"3,340"
+stations with coordinates (static master),"2,837"
+slots (snapshots),"4,252"
+first / last slot,2026-07-02 15:00:00 / 2026-08-25 21:00:00
+slot interval counts,0 days 00:15:00: 4027; 0 days 00:30:00: 178; 0 days 01:00:00: 39; 0 days 11:00:00: 1; 0 days 09:00:00: 1; 0 days 08:00:00: 1
+first day with 96 slots/day,2026-07-05
+timestamps,"Asia/Taipei local (UTC+8, no DST), taken from slot folder names"

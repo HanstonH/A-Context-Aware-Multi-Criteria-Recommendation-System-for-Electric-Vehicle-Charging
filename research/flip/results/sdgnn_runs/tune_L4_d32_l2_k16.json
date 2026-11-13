@@ -1,0 +1,26 @@
+{
+  "run": "tune_L4_d32_l2_k16",
+  "best_epoch": 14,
+  "best_val_loss": 0.01607961766421795,
+  "args": {
+    "run": "tune_L4_d32_l2_k16",
+    "variant": "full",
+    "lookback": 4,
+    "hidden": 32,
+    "layers": 2,
+    "topk": 16,
+    "batch_size": 8,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "dropout": 0.1,
+    "max_epochs": 15,
+    "patience": 3,
+    "pos_weight": 1.0,
+    "subsample": 0.33,
+    "epoch_fraction": 1.0,
+    "poi": "poi8",
+    "no_weather": false,
+    "no_predict": true,
+    "seed": 42
+  }
+}

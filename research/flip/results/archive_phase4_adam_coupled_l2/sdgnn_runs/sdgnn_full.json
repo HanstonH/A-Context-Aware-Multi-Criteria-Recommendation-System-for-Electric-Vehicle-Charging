@@ -1,0 +1,29 @@
+{
+  "run": "sdgnn_full",
+  "best_epoch": 25,
+  "best_val_loss": 0.01623646542429924,
+  "args": {
+    "run": "sdgnn_full",
+    "variant": "full",
+    "lookback": 4,
+    "hidden": 32,
+    "layers": 2,
+    "topk": 8,
+    "batch_size": 8,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "dropout": 0.1,
+    "max_epochs": 40,
+    "patience": 5,
+    "pos_weight": 1.0,
+    "subsample": 1.0,
+    "epoch_fraction": 0.33,
+    "poi": "poi8",
+    "no_weather": false,
+    "no_predict": false,
+    "seed": 42
+  },
+  "temperature": 0.9766483902931213,
+  "val_brier": 0.0031969614792615175,
+  "val_pr_auc": 0.08349342937227205
+}

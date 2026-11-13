@@ -1,0 +1,52 @@
+                                     item                                                                                                                                                               value
+                               raw source                                                                                      TDX LiveStatus JSON, one file per city per slot folder (hour-HH or hour-HH-MM)
+                        raw record fields                                        StationID, ChargingPointID, ConnectorID, ConnectorType, ConnectorStatus, LastUpdateTime (+ChargedKWH/ChargedPercent on some)
+               ConnectorStatus codes seen                     [np.int64(0), np.int64(1), np.int64(2), np.int64(3)] (1=free, 2=charging, 3=fault per AI/Algorithm/logic.py; 0=offline/unknown); other codes: 0
+          processed daily parquet columns                                                                            StationID:str, available_points:int64, total_connectors:int64, city:str, snapshot_at:str
+                    static master columns StationID:str, station_name:str, lat:float64, lon:float64, spaces:int64, charging_points:int64, city:str, static_fetched_at:str, cost:float64, parking_cost:float64
+                               panel rows                                                                                                                                                          11,604,835
+                    stations in live feed                                                                                                                                                               3,340
+stations with coordinates (static master)                                                                                                                                                               2,837
+                        slots (snapshots)                                                                                                                                                               4,252
+                        first / last slot                                                                                                                           2026-07-02 15:00:00 / 2026-08-25 21:00:00
+                     slot interval counts                                        0 days 00:15:00: 4027; 0 days 00:30:00: 178; 0 days 01:00:00: 39; 0 days 11:00:00: 1; 0 days 09:00:00: 1; 0 days 08:00:00: 1
+              first day with 96 slots/day                                                                                                                                                          2026-07-05
+                               timestamps                                                                                                     Asia/Taipei local (UTC+8, no DST), taken from slot folder names
+✅ 1.1a schema report written (results/audit/schema.csv, slots_per_day.csv)
+✅ grid built: T=4320 steps x N=2837 stations (2026-07-12 00:00:00 -> 2026-08-25 23:45:00), observed 0.864
+                count                        mean                  min                  25%                  50%                  75%                  max         std
+observed_frac  2837.0                    0.864083                  0.0             0.916435             0.920833             0.924074             0.924537    0.156298
+n_missing      2837.0                  587.162848                326.0                328.0                342.0                361.0               4320.0  675.207019
+n_gaps         2837.0                   43.759253                  1.0                  8.0                 17.0                 26.0                982.0  155.645096
+longest_gap_h  2837.0                   94.629098                52.75                52.75                52.75                52.75               1080.0  145.204439
+first_obs        2836  2026-07-12 05:00:11.107193  2026-07-12 00:00:00  2026-07-12 00:00:00  2026-07-12 00:00:00  2026-07-12 00:00:00  2026-08-25 15:45:00         NaN
+last_obs         2836  2026-08-24 21:29:41.276445  2026-07-16 14:45:00  2026-08-25 21:00:00  2026-08-25 21:00:00  2026-08-25 21:00:00  2026-08-25 21:00:00         NaN
+frac_oos       2837.0                    0.097577                  0.0                  0.0                  0.0             0.000752                  1.0    0.283376
+frac_full      2837.0                    0.066145                  0.0                  0.0             0.000502             0.028056                  1.0    0.190066
+frac_stale     2837.0                    0.090153                  0.0                  0.0                  0.0                  0.0                  1.0    0.218773
+✅ 1.1b per-station gap analysis written (results/audit/gaps_per_station.csv)
+          p50_h  p75_h  p90_h   p95_h   p99_h    runs  share_time_in_runs_gt24h
+state                                                                          
+FULL       0.50   1.25    3.5    8.00   26.75   64828                      0.46
+HAS_FREE   1.75  12.75   57.0  110.25  231.00  117210                      0.82
+OOS        2.00  11.75   95.0  183.00  231.00   11056                      0.87
+                     state  share_of_observed
+                  HAS_FREE             0.8414
+ FULL (free=0, charging>0)             0.0615
+  OOS (free=0, charging=0)             0.0971
+   stale feed (>threshold)             0.0713
+stuck FULL (run>threshold)             0.0281
+✅ 1.2 out-of-service analysis: status-based OOS flag + stale-feed + stuck-full flags (results/audit/run_lengths.csv, state_distribution.csv, staleness_by_operator.csv)
+✅ labels saved -> D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\data\labels.parquet (8,107,902 valid rows, K=1)
+        version split  horizon_min    rows  positives  pos_rate
+        flagged train           15 5226236      18559  0.003551
+        flagged   val           15 1272035       4271  0.003358
+        flagged  test           15 1609631       5624  0.003494
+naive_unflagged train           15 5670691      21194  0.003737
+naive_unflagged   val           15 1317593       4713  0.003577
+naive_unflagged  test           15 1660229       6242  0.003760
+✅ 1.3 labels saved to data/labels.parquet
+   train h=15: rows=5,226,236 positives=18,559 rate=0.00355
+     val h=15: rows=1,272,035 positives=4,271 rate=0.00336
+    test h=15: rows=1,609,631 positives=5,624 rate=0.00349
+✅ 1.4 positive rate reported (results/audit/label_stats.csv)

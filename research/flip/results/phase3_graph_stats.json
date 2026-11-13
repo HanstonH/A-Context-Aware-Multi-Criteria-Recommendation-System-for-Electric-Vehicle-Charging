@@ -1,0 +1,10 @@
+{
+  "cutoff_m": 1300.0,
+  "sigma_m": 331.99542283951763,
+  "mean_degree": 7.824462460345435,
+  "median_degree": 7.0,
+  "isolated": 297,
+  "snap_median_m": 17.92521678453587,
+  "snap_p95_m": 58.97659066965754,
+  "frac_pairs_reachable_within_max": 0.06988149073456412
+}

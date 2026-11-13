@@ -1,0 +1,63 @@
+# Root .gitignore — applies to every folder in the repo.
+# Folder-specific rules also live in AI/.gitignore, frontend/.gitignore and research/flip/.gitignore.
+
+# --- secrets --------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+/env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Node / JS ------------------------------------------------------------
+node_modules/
+.next/
+.turbo/
+.vercel/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Expo / React Native (app/) -------------------------------------------
+.expo/
+.expo-shared/
+web-build/
+expo-env.d.ts
+*.apk
+*.aab
+*.ipa
+android/.gradle/
+ios/Pods/
+
+# --- local databases & logs -----------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# --- OS / editor ----------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

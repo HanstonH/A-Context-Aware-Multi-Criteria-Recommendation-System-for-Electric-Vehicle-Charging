@@ -1,0 +1,12 @@
+weather stations to fetch: 461
+  fetched 50/461
+  fetched 100/461
+  fetched 150/461
+  fetched 200/461
+  fetched 250/461
+  fetched 300/461
+  fetched 350/461
+  fetched 400/461
+  fetched 450/461
+✅ weather: 461 CODiS stations fetched; temp assigned to 2837/2837, rain to 2837/2837; median dist temp 1.96 km, rain 1.95 km
+{'status': 'skipped', 'reason': 'CWA_API_KEY not set in environment'}

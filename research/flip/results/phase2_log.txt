@@ -1,0 +1,34 @@
+   train: 2026-07-12 00:00:00 -> 2026-08-07 23:30:00  rows=5,226,236
+     val: 2026-08-08 00:00:00 -> 2026-08-14 23:30:00  rows=1,272,035
+    test: 2026-08-18 00:00:00 -> 2026-08-25 20:45:00  rows=1,609,631
+   busiest 20%: 521 stations, train occupancy >= 0.216
+daytype    tod   m  val_brier
+ wkday2   hour  50   0.003221
+   dow7   hour  50   0.003222
+ wkday2 slot15  50   0.003224
+   dow7 slot15  50   0.003227
+ wkday2   hour 200   0.003229
+ wkday2   hour  20   0.003234
+   dow7   hour 200   0.003236
+   dow7 slot15  20   0.003238
+✅ 2.1 historical flip-rate baseline (best: {15: {'daytype': 'wkday2', 'tod': 'hour', 'm': 50, 'val_brier': 0.0032214509700478904}})
+   xgboost device: cpu
+   xgb tune L=4 k=0: val_logloss=0.015986 brier=0.0031557 it=179 (47.9s)
+   xgb tune L=4 k=3: val_logloss=0.015881 brier=0.0031454 it=168 (68.9s)
+   xgb tune L=4 k=5: val_logloss=0.015871 brier=0.0031456 it=168 (64.1s)
+   xgb tune L=4 k=10: val_logloss=0.015908 brier=0.0031477 it=160 (59.2s)
+   xgb tune L=8 k=0: val_logloss=0.015987 brier=0.0031550 it=132 (59.8s)
+   xgb tune L=8 k=3: val_logloss=0.015933 brier=0.0031502 it=123 (71.5s)
+   xgb tune L=8 k=5: val_logloss=0.015908 brier=0.0031515 it=169 (84.2s)
+   xgb tune L=8 k=10: val_logloss=0.015940 brier=0.0031524 it=169 (88.4s)
+   xgb tune L=16 k=0: val_logloss=0.016055 brier=0.0031623 it=128 (80.9s)
+   xgb tune L=16 k=3: val_logloss=0.015941 brier=0.0031544 it=153 (107.0s)
+   xgb tune L=16 k=5: val_logloss=0.015939 brier=0.0031550 it=179 (113.1s)
+   xgb tune L=16 k=10: val_logloss=0.015947 brier=0.0031514 it=157 (107.1s)
+✅ 2.2 XGBoost baseline trained ({'15': {'lookback': 4, 'k': 5, 'best_iteration': 1031, 'device': 'cpu'}})
+     model  horizon_min    subset       n  positives  pos_rate  pr_auc  roc_auc   brier  brier_base     bss  bss_lo  bss_hi     ece
+historical           15       all 1609631       5624   0.00349 0.06718  0.89795 0.00336     0.00336 0.00000 0.00000 0.00000 0.00098
+historical           15 busiest20  245196       3235   0.01319 0.10288  0.83735 0.01239     0.01239 0.00000 0.00000 0.00000 0.00262
+  xgb_base           15       all 1609631       5624   0.00349 0.11379  0.94998 0.00326     0.00336 0.02936 0.02364 0.03448 0.00027
+  xgb_base           15 busiest20  245196       3235   0.01319 0.16510  0.91393 0.01190     0.01239 0.03906 0.03094 0.04617 0.00199
+✅ 2.3 phase-2 test metrics written (results/phase2_metrics.csv)
