@@ -1,0 +1,33 @@
+{
+  "run": "sdgnn_full_poi9",
+  "moment": "2026-08-21 18:00:00",
+  "city": "Kaohsiung",
+  "hour": 18,
+  "area_bbox": [
+    120.20396060596788,
+    120.4251243940321,
+    22.5680524,
+    22.72730748
+  ],
+  "stations_in_area": 403,
+  "eligible": 312,
+  "flipped": 2,
+  "top_k": 10,
+  "top_k_hits": 1,
+  "random_top_k_expectation": 0.0641025641025641,
+  "test_base_rate": 0.00349396849340004,
+  "static_edges": 627,
+  "attention_edges": 2496,
+  "preds_match_saved": true,
+  "candidates": 8,
+  "flips_per_candidate": [
+    1,
+    0,
+    1,
+    2,
+    0,
+    0,
+    1,
+    0
+  ]
+}

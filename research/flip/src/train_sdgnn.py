@@ -19,7 +19,7 @@ import pandas as pd
 import torch
 from sklearn.metrics import average_precision_score
 
-from .config import done, horizon_steps, load_config, max_steps, results_dir, seed_everything
+from .config import done, horizon_steps, labels_path, load_config, max_steps, results_dir, seed_everything
 from .evaluate import save_preds
 from .sdgnn import SDGNN, flip_prob, normalized_adjacency, survival_nll
 from .sdgnn_data import build, split_times, windows
@@ -161,7 +161,7 @@ def train(args):
     summary = {"run": args.run, "best_epoch": best_ep, "best_val_loss": best,
                "args": {k: v for k, v in vars(args).items() if k != "cfg"}}
     if not args.no_predict:
-        lab = pd.read_parquet(results_dir(cfg).parent / "data" / "labels.parquet")
+        lab = pd.read_parquet(labels_path(cfg))
         vl, vb, vap, tv, lgv = eval_split(model, b, "val", args, A, nbr, dev)
         temp = fit_temperature(lgv, b.event[tv], b.mask["val"][tv])   # calibration on VAL only
         assert b.gi[tv].max() < pd.Timestamp(cfg["split"]["test"][0]), "calibration saw test data"

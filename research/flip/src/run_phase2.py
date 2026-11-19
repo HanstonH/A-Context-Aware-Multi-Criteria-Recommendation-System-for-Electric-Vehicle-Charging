@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from . import historical, xgb_model
-from .config import data_dir, done, horizon_steps, load_config, results_dir, seed_everything
+from .config import data_dir, done, horizon_steps, labels_path, load_config, results_dir, seed_everything
 from .evaluate import busy_stations, evaluate_all, save_preds
 from .features import calendar_arrays, dynamic_arrays
 from .grid import load_grid
@@ -19,7 +19,7 @@ from .grid import load_grid
 
 def load_inputs(cfg):
     gi, st, A = load_grid(cfg)
-    lab = pd.read_parquet(data_dir(cfg) / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     D = dynamic_arrays(A)
     C = calendar_arrays(gi)
     return gi, st, A, lab, D, C

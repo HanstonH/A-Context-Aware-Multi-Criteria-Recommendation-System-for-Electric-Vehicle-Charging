@@ -13,9 +13,23 @@ CONFIG_PATH = ROOT / "config.yaml"
 
 
 def load_config() -> dict:
+    """FLIP_HORIZONS="15,30,60" switches to a multi-horizon run that never touches the
+    15-min artefacts: horizons are overridden, labels go to data/labels_h15-30-60.parquet
+    and every output (preds, checkpoints, runs, metrics) goes to results/mh/."""
     with CONFIG_PATH.open(encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
+    cfg.setdefault("labels_file", "labels.parquet")
+    hz = os.environ.get("FLIP_HORIZONS")
+    if hz:
+        hs = sorted(int(x) for x in hz.split(","))
+        cfg["horizons_minutes"] = hs
+        cfg["labels_file"] = "labels_h" + "-".join(map(str, hs)) + ".parquet"
+        cfg["paths"]["results"] = str(Path(cfg["paths"]["results"]) / "mh")
     return cfg
+
+
+def labels_path(cfg: dict) -> Path:
+    return data_dir(cfg) / cfg.get("labels_file", "labels.parquet")
 
 
 def path(cfg: dict, key: str) -> Path:

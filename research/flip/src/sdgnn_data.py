@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .config import data_dir, max_steps
+from .config import data_dir, labels_path, max_steps
 from .features import calendar_arrays, dynamic_arrays
 from .grid import load_grid
 from .osm import CATS8, CATS9
@@ -88,7 +88,7 @@ def build(cfg, poi_variant: str = "poi8", use_weather: bool = True) -> Bundle:
     cats = CATS8 if poi_variant == "poi8" else CATS9
     poi = ss[poi_variant].map({c: i for i, c in enumerate(cats)}).fillna(len(cats) - 1).astype(int).values
     # targets / masks from the saved labels
-    lab = pd.read_parquet(data_dir(cfg) / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     event = np.zeros((T, N), np.int8)
     event[lab.t_idx.values, lab.n_idx.values] = lab.event_step.values
     mask = {}

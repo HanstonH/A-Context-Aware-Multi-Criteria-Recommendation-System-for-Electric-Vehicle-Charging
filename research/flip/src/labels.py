@@ -18,7 +18,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from .config import data_dir, done, horizon_steps, load_config, max_steps
+from .config import data_dir, done, horizon_steps, labels_path, load_config, max_steps
 from .grid import load_grid
 
 
@@ -82,7 +82,7 @@ def build_labels(cfg=None) -> pd.DataFrame:
     })
     for h, s in hs.items():
         df[f"flip_{h}"] = ((df.event_step >= 1) & (df.event_step <= s)).astype(np.int8)
-    out = data_dir(cfg) / "labels.parquet"
+    out = labels_path(cfg)
     df.to_parquet(out, index=False)
     # summary with and without flags
     rows = []

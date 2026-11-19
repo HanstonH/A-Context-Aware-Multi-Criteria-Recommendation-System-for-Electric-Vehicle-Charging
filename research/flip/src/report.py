@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from .config import data_dir, done, horizon_steps, load_config, results_dir
+from .config import data_dir, done, horizon_steps, labels_path, load_config, results_dir
 from .evaluate import calibration_for, evaluate_all, preds_dir
 
 LABELS = {
@@ -97,12 +97,13 @@ def main():
     fig.tight_layout()
     fig.savefig(out / "calibration_test.png", dpi=120)
     ls = pd.read_csv(out / "audit" / "label_stats.csv")
-    lab = pd.read_parquet(data_dir(cfg) / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     split_lines = []
     for sp in ["train", "val", "test"]:
         s = lab[lab.split == sp].ts
         split_lines.append(f"| {sp} | {s.min()} | {s.max()} | {len(s):,} |")
     notes = (out / "report_notes.md").read_text(encoding="utf-8") if (out / "report_notes.md").exists() else ""
+    conclusion = (out / "report_conclusion.md").read_text(encoding="utf-8")         if (out / "report_conclusion.md").exists() else ""
     blocked = (out / "report_blocked.md").read_text(encoding="utf-8") if (out / "report_blocked.md").exists() else ""
     att = json.loads((out / "attention_stats.json").read_text(encoding="utf-8")) \
         if (out / "attention_stats.json").exists() else {}
@@ -138,6 +139,8 @@ BSS of each model using another model as the reference (same day-block bootstrap
 ![attention](attention_morning_vs_evening.png)
 
 `attention_stats.json`: {json.dumps(att, ensure_ascii=False)}
+
+{conclusion}
 
 ## Blocked / skipped / deferred items
 {blocked}

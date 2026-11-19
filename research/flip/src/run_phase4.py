@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .config import done, horizon_steps, load_config, results_dir, seed_everything
+from .config import data_dir, done, horizon_steps, labels_path, load_config, results_dir, seed_everything
 from .evaluate import evaluate_all
 from .sdgnn import SDGNN, normalized_adjacency
 from .sdgnn_data import split_times, windows
@@ -75,7 +75,7 @@ def tune(cfg, subsample: float, max_epochs: int) -> dict:
 
 
 def peak_hours(cfg) -> tuple[int, int]:
-    lab = pd.read_parquet(results_dir(cfg).parent / "data" / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     tr = lab[lab.split == "train"]
     h = list(horizon_steps(cfg))[0]
     rate = tr.groupby(tr.ts.dt.hour)[f"flip_{h}"].mean()
@@ -121,7 +121,7 @@ def attention_figure(cfg, run_name: str, morning: int, evening: int):
         maps[label] = acc / len(sel)
     stt = b.st
     city = stt.city.value_counts().idxmax()
-    busy = pd.read_parquet(results_dir(cfg).parent / "data" / "station_busy.parquet")
+    busy = pd.read_parquet(data_dir(cfg) / "station_busy.parquet")
     idx = np.where((stt.city == city).values & busy.busy.values)[0]
     nb = b.nbr_order[:, :args.topk]
     fig, ax = plt.subplots(1, 3, figsize=(18, 6))
@@ -170,7 +170,7 @@ def main():
     done("ablations trained: no graph / static only / dynamic only")
     run(["--run", "sdgnn_full_poi9", "--variant", "full", *a, "--poi", "poi9"])
     done("POI 9-category variant trained")
-    lab = pd.read_parquet(out.parent / "data" / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     tr = lab[lab.split == "train"]
     h = list(horizon_steps(cfg))[0]
     pw = float(np.sqrt((1 - tr[f"flip_{h}"].mean()) / tr[f"flip_{h}"].mean()))

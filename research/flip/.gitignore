@@ -1,6 +1,7 @@
 # --- environment ---------------------------------------------------------
 .venv/
 __pycache__/
+node_modules/
 *.py[cod]
 .ipynb_checkpoints/
 
@@ -13,17 +14,16 @@ __pycache__/
 data/
 
 # --- large / regenerable results ----------------------------------------
-# SDGNN checkpoints (one per epoch) and row-level predictions (~180 MB)
-results/checkpoints/
-results/preds/
-# archived first Phase-4 pass: keep logs/metrics/figures, drop weights and preds
-results/archive_phase4_adam_coupled_l2/checkpoints/
-results/archive_phase4_adam_coupled_l2/preds/
+# SDGNN checkpoints (one per epoch) and row-level predictions, at any depth:
+# results/ (15-min, ~180 MB), results/mh/ (15/30/60-min, ~120 MB), archive_phase4_adam_coupled_l2/
+results/**/checkpoints/
+results/**/preds/
 # arrays behind the attention figure (the PNG and attention_stats.json are kept)
 results/**/attention_maps.npz
 
 # Kept on purpose: REPORT.md, *_metrics.csv, pairwise_bss.csv, tuning CSVs, sdgnn_log.csv,
-# sdgnn_runs/*.json, phase*_log.txt, figures, audit/, xgb_base_15.json (6.7 MB model).
+# sdgnn_runs/*.json, phase*_log.txt, figures, audit/, xgb_base_15.json (6.7 MB model),
+# and results/mh/ (multi-horizon report, metrics, logs, xgb_base_{15,30,60}.json ~22 MB).
 
 # --- OS / editor ----------------------------------------------------------
 .DS_Store

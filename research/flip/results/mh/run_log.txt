@@ -1,0 +1,812 @@
+   horizons=[15, 30, 60]  K=4  labels=labels_h15-30-60.parquet  out=D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\results\mh
+✅ labels saved -> D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\data\labels_h15-30-60.parquet (7,971,218 valid rows, K=4)
+        version split  horizon_min    rows  positives  pos_rate
+        flagged train           15 5134331      18537  0.003610
+        flagged train           30 5134331      35695  0.006952
+        flagged train           60 5134331      66596  0.012971
+        flagged   val           15 1248105       4259  0.003412
+        flagged   val           30 1248105       8235  0.006598
+        flagged   val           60 1248105      15400  0.012339
+        flagged  test           15 1588782       5624  0.003540
+        flagged  test           30 1588782      10459  0.006583
+        flagged  test           60 1588782      18892  0.011891
+naive_unflagged train           15 5557371      21172  0.003810
+naive_unflagged train           30 5557371      40273  0.007247
+naive_unflagged train           60 5557371      74430  0.013393
+naive_unflagged   val           15 1294085       4701  0.003633
+naive_unflagged   val           30 1294085       9078  0.007015
+naive_unflagged   val           60 1294085      17013  0.013147
+naive_unflagged  test           15 1640406       6242  0.003805
+naive_unflagged  test           30 1640406      11531  0.007029
+naive_unflagged  test           60 1640406      20698  0.012618
+✅ labels ready
+   train: 2026-07-12 00:00:00 -> 2026-08-07 22:45:00  rows=5,134,331
+     val: 2026-08-08 00:00:00 -> 2026-08-14 22:15:00  rows=1,248,105
+    test: 2026-08-18 00:00:00 -> 2026-08-25 20:45:00  rows=1,588,782
+daytype    tod   m  val_brier
+ wkday2   hour  50   0.003264
+   dow7   hour  50   0.003265
+ wkday2 slot15  50   0.003268
+ wkday2   hour  20   0.003271
+   dow7 slot15  50   0.003271
+ wkday2   hour 200   0.003277
+   dow7 slot15  20   0.003279
+   dow7   hour  20   0.003283
+daytype    tod   m  val_brier
+ wkday2   hour  50   0.006075
+   dow7   hour  50   0.006079
+ wkday2 slot15  50   0.006105
+ wkday2   hour  20   0.006106
+ wkday2   hour 200   0.006112
+   dow7 slot15  20   0.006114
+ wkday2 slot15  20   0.006122
+   dow7 slot15  50   0.006123
+daytype    tod   m  val_brier
+ wkday2   hour  50   0.010891
+   dow7   hour  50   0.010901
+ wkday2 slot15  20   0.010920
+   dow7 slot15  20   0.010929
+ wkday2 slot15  50   0.010952
+ wkday2   hour 200   0.010973
+ wkday2   hour  20   0.010988
+   dow7 slot15  50   0.011021
+✅ historical baseline (per horizon)
+   xgboost device: cpu
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=4 k=0: val_logloss=0.016121 brier=0.0031926 it=145 (40.6s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=3: val_logloss=0.016008 brier=0.0031800 it=214 (65.5s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=5: val_logloss=0.015980 brier=0.0031770 it=206 (64.6s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=10: val_logloss=0.016002 brier=0.0031777 it=143 (54.6s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=8 k=0: val_logloss=0.016095 brier=0.0031909 it=134 (50.4s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=3: val_logloss=0.016062 brier=0.0031895 it=190 (72.8s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=5: val_logloss=0.016041 brier=0.0031844 it=165 (69.3s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=10: val_logloss=0.016032 brier=0.0031834 it=223 (86.5s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=16 k=0: val_logloss=0.016283 brier=0.0032387 it=166 (78.3s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=3: val_logloss=0.016140 brier=0.0032152 it=203 (100.5s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=5: val_logloss=0.016129 brier=0.0032052 it=169 (89.5s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=10: val_logloss=0.016096 brier=0.0032059 it=176 (93.0s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=4 k=0: val_logloss=0.027324 brier=0.0059528 it=202 (53.6s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=3: val_logloss=0.027100 brier=0.0059253 it=255 (79.7s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=5: val_logloss=0.027129 brier=0.0059279 it=208 (68.3s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=10: val_logloss=0.027072 brier=0.0059273 it=285 (81.2s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=8 k=0: val_logloss=0.027335 brier=0.0059641 it=233 (68.1s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=3: val_logloss=0.027151 brier=0.0059382 it=255 (87.3s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=5: val_logloss=0.027140 brier=0.0059330 it=248 (88.9s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=10: val_logloss=0.027129 brier=0.0059396 it=247 (86.1s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=16 k=0: val_logloss=0.027568 brier=0.0060202 it=152 (71.4s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=3: val_logloss=0.027419 brier=0.0060059 it=151 (82.6s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=5: val_logloss=0.027377 brier=0.0059941 it=307 (135.4s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=10: val_logloss=0.027282 brier=0.0059811 it=333 (138.2s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=4 k=0: val_logloss=0.044963 brier=0.0106611 it=242 (60.1s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=3: val_logloss=0.044329 brier=0.0105735 it=293 (83.9s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=5: val_logloss=0.044372 brier=0.0105805 it=304 (85.8s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=4 k=10: val_logloss=0.044341 brier=0.0105736 it=332 (93.0s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=8 k=0: val_logloss=0.045096 brier=0.0107024 it=276 (77.7s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=3: val_logloss=0.044424 brier=0.0105873 it=315 (102.0s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=5: val_logloss=0.044445 brier=0.0105964 it=273 (91.9s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=8 k=10: val_logloss=0.044425 brier=0.0106008 it=336 (102.7s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+   xgb tune L=16 k=0: val_logloss=0.045265 brier=0.0107161 it=315 (107.1s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=3: val_logloss=0.044655 brier=0.0106367 it=331 (130.1s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=5: val_logloss=0.044617 brier=0.0106204 it=339 (136.6s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+   xgb tune L=16 k=10: val_logloss=0.044581 brier=0.0106224 it=349 (140.3s)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:102: RuntimeWarning: Mean of empty slice
+  X["win_frac_full"] = np.nanmean(np.column_stack([X[f"full_lag{l}"] for l in range(1, lookback + 1)]), axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:117: RuntimeWarning: Mean of empty slice
+  X["nb_mean_free_ratio"] = np.nanmean(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:118: RuntimeWarning: All-NaN slice encountered
+  X["nb_min_free_ratio"] = np.nanmin(fr_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:119: RuntimeWarning: Mean of empty slice
+  X["nb_frac_full"] = np.nanmean(full_nb, axis=1)
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\features.py:120: RuntimeWarning: Mean of empty slice
+  X["nb_mean_delta1"] = np.nanmean(d1, axis=1)
+✅ XGBoost per horizon: {'15': {'lookback': 4, 'k': 5, 'best_iteration': 932, 'device': 'cpu'}, '30': {'lookback': 4, 'k': 10, 'best_iteration': 1122, 'device': 'cpu'}, '60': {'lookback': 4, 'k': 3, 'best_iteration': 1009, 'device': 'cpu'}}
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1215: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a, func=_nanmedian, keepdims=keepdims,
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\sdgnn_data.py:101: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return Bundle(gi, st, torch.from_numpy(X), torch.from_numpy(S), torch.from_numpy(poi).long(), len(cats),
+D:\Han\A-Context-Aware-Multi-Criteria-Recommendation-System-for-Electric-Vehicle-Charging\research\flip\src\sdgnn.py:34: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\SparseCsrTensorImpl.cpp:51.)
+  return A.to_sparse_csr()
+[sdgnn_full_poi9] device=cuda N=2837 F=21 train_t=2581 params=24,748
+[sdgnn_full_poi9] ep 01 train 0.072999 val 0.066507 brier 0.0033186 pr_auc 0.0445 (22s, 0.93 GB)
+[sdgnn_full_poi9] ep 02 train 0.069168 val 0.065145 brier 0.0032937 pr_auc 0.0561 (12s, 0.93 GB)
+[sdgnn_full_poi9] ep 03 train 0.065653 val 0.064083 brier 0.0032692 pr_auc 0.0695 (12s, 0.93 GB)
+[sdgnn_full_poi9] ep 04 train 0.064698 val 0.063593 brier 0.0032620 pr_auc 0.0765 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 05 train 0.064036 val 0.063736 brier 0.0032637 pr_auc 0.0822 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 06 train 0.065530 val 0.063043 brier 0.0032453 pr_auc 0.0843 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 07 train 0.064438 val 0.062676 brier 0.0032358 pr_auc 0.0876 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 08 train 0.066259 val 0.062726 brier 0.0032368 pr_auc 0.0892 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 09 train 0.063293 val 0.062487 brier 0.0032313 pr_auc 0.0926 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 10 train 0.062973 val 0.062235 brier 0.0032259 pr_auc 0.0930 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 11 train 0.063363 val 0.062272 brier 0.0032236 pr_auc 0.0938 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 12 train 0.061615 val 0.062193 brier 0.0032213 pr_auc 0.0954 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 13 train 0.061069 val 0.062220 brier 0.0032285 pr_auc 0.0975 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 14 train 0.062056 val 0.062123 brier 0.0032179 pr_auc 0.0987 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 15 train 0.062961 val 0.061900 brier 0.0032174 pr_auc 0.0994 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 16 train 0.062225 val 0.062064 brier 0.0032163 pr_auc 0.0997 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 17 train 0.063316 val 0.062131 brier 0.0032173 pr_auc 0.0993 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 18 train 0.063814 val 0.062020 brier 0.0032097 pr_auc 0.1033 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 19 train 0.062871 val 0.062142 brier 0.0032158 pr_auc 0.1031 (13s, 0.93 GB)
+[sdgnn_full_poi9] ep 20 train 0.062280 val 0.062028 brier 0.0032101 pr_auc 0.1046 (13s, 0.93 GB)
+✅ SDGNN run sdgnn_full_poi9: best epoch 15, val loss 0.061900
+✅ sdgnn_full_poi9 trained with K=4
+             model  horizon_min    subset       n  positives  pos_rate  pr_auc  roc_auc   brier  brier_base     bss  bss_lo  bss_hi     ece
+        historical           15       all 1588782       5624   0.00354 0.07356  0.89956 0.00339     0.00339 0.00000 0.00000 0.00000 0.00093
+        historical           15 busiest20  237432       3235   0.01362 0.11363  0.84277 0.01270     0.01270 0.00000 0.00000 0.00000 0.00242
+          xgb_base           15       all 1588782       5624   0.00354 0.12558  0.95038 0.00328     0.00339 0.03200 0.02713 0.03669 0.00025
+          xgb_base           15 busiest20  237432       3235   0.01362 0.18536  0.91476 0.01214     0.01270 0.04418 0.03745 0.05124 0.00191
+   sdgnn_full_poi9           15       all 1588782       5624   0.00354 0.09098  0.94144 0.00335     0.00339 0.01228 0.00790 0.01701 0.00064
+   sdgnn_full_poi9           15 busiest20  237432       3235   0.01362 0.13215  0.89814 0.01256     0.01270 0.01116 0.00607 0.01656 0.00419
+sdgnn_full_poi9_ts           15       all 1588782       5624   0.00354 0.09098  0.94144 0.00335     0.00339 0.01244 0.00807 0.01716 0.00058
+sdgnn_full_poi9_ts           15 busiest20  237432       3235   0.01362 0.13215  0.89814 0.01255     0.01270 0.01149 0.00638 0.01690 0.00404
+        historical           30       all 1588782      10459   0.00658 0.12721  0.90251 0.00610     0.00610 0.00000 0.00000 0.00000 0.00152
+        historical           30 busiest20  237432       5901   0.02485 0.19612  0.84827 0.02189     0.02189 0.00000 0.00000 0.00000 0.00393
+          xgb_base           30       all 1588782      10459   0.00658 0.18599  0.94717 0.00585     0.00610 0.04052 0.03099 0.04844 0.00022
+          xgb_base           30 busiest20  237432       5901   0.02485 0.26855  0.91141 0.02075     0.02189 0.05215 0.04153 0.06249 0.00287
+   sdgnn_full_poi9           30       all 1588782      10459   0.00658 0.15135  0.93839 0.00598     0.00610 0.01928 0.01185 0.02691 0.00081
+   sdgnn_full_poi9           30 busiest20  237432       5901   0.02485 0.21987  0.89585 0.02153     0.02189 0.01654 0.00804 0.02498 0.00661
+sdgnn_full_poi9_ts           30       all 1588782      10459   0.00658 0.15135  0.93839 0.00598     0.00610 0.01945 0.01203 0.02707 0.00070
+sdgnn_full_poi9_ts           30 busiest20  237432       5901   0.02485 0.21987  0.89585 0.02152     0.02189 0.01705 0.00856 0.02553 0.00632
+        historical           60       all 1588782      18892   0.01189 0.19008  0.90751 0.01057     0.01057 0.00000 0.00000 0.00000 0.00231
+        historical           60 busiest20  237432      10240   0.04313 0.28649  0.85581 0.03547     0.03547 0.00000 0.00000 0.00000 0.00570
+          xgb_base           60       all 1588782      18892   0.01189 0.25420  0.94225 0.01003     0.01057 0.05050 0.03739 0.06268 0.00019
+          xgb_base           60 busiest20  237432      10240   0.04313 0.35332  0.90531 0.03342     0.03547 0.05767 0.04291 0.07042 0.00378
+   sdgnn_full_poi9           60       all 1588782      18892   0.01189 0.21619  0.93252 0.01031     0.01057 0.02375 0.01191 0.03596 0.00073
+   sdgnn_full_poi9           60 busiest20  237432      10240   0.04313 0.30866  0.88720 0.03486     0.03547 0.01704 0.00244 0.03120 0.00987
+sdgnn_full_poi9_ts           60       all 1588782      18892   0.01189 0.21619  0.93252 0.01031     0.01057 0.02384 0.01213 0.03599 0.00051
+sdgnn_full_poi9_ts           60 busiest20  237432      10240   0.04313 0.30866  0.88720 0.03484     0.03547 0.01778 0.00315 0.03194 0.00931
+✅ results/mh/multi_horizon_metrics.csv written

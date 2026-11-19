@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .config import data_dir, horizon_steps, results_dir
+from .config import data_dir, horizon_steps, labels_path, results_dir
 from .metrics import calibration_table, ece, evaluate
 
 KEY = ["t_idx", "n_idx"]
@@ -43,7 +43,7 @@ def busy_stations(cfg, A, st, gi) -> pd.DataFrame:
 
 
 def evaluate_all(cfg, names: list[str], split: str = "test", baseline: str = "historical") -> pd.DataFrame:
-    lab = pd.read_parquet(data_dir(cfg) / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     lab = lab[lab.split == split]
     busy = pd.read_parquet(data_dir(cfg) / "station_busy.parquet")
     base = pd.read_parquet(preds_dir(cfg) / f"{baseline}.parquet")
@@ -68,7 +68,7 @@ def evaluate_all(cfg, names: list[str], split: str = "test", baseline: str = "hi
 
 
 def calibration_for(cfg, name: str, h: int, split: str = "test", n_bins: int = 15) -> pd.DataFrame:
-    lab = pd.read_parquet(data_dir(cfg) / "labels.parquet")
+    lab = pd.read_parquet(labels_path(cfg))
     lab = lab[lab.split == split]
     p = pd.read_parquet(preds_dir(cfg) / f"{name}.parquet")
     z = lab[KEY + [f"flip_{h}"]].merge(p[p.split == split][KEY + [f"p_{h}"]], on=KEY)

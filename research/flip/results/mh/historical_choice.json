@@ -1,0 +1,20 @@
+{
+  "15": {
+    "daytype": "wkday2",
+    "tod": "hour",
+    "m": 50,
+    "val_brier": 0.003263766938624734
+  },
+  "30": {
+    "daytype": "wkday2",
+    "tod": "hour",
+    "m": 50,
+    "val_brier": 0.0060750102138224
+  },
+  "60": {
+    "daytype": "wkday2",
+    "tod": "hour",
+    "m": 50,
+    "val_brier": 0.010890652949965956
+  }
+}
