@@ -23,6 +23,14 @@ def _cmd_live(args: argparse.Namespace) -> int:
     return 1 if summary["cities_failed"] else 0
 
 
+def _cmd_traffic(args: argparse.Namespace) -> int:
+    # Imported here so a problem in the traffic step cannot break the EV commands.
+    from .traffic_extract import run_traffic_extract
+
+    summary = run_traffic_extract(force=args.force)
+    return 1 if summary["cities_failed"] else 0
+
+
 def _cmd_merge_static(args: argparse.Namespace) -> int:
     master = merge_static_master(args.date)
     print(f"Wrote {len(master)} stations to stations_master.parquet")
@@ -76,6 +84,14 @@ def main(argv: list[str] | None = None) -> int:
         "--force", action="store_true", help="Re-fetch cities even if JSON exists"
     )
     p_live.set_defaults(func=_cmd_live)
+
+    p_traffic = sub.add_parser(
+        "traffic", help="Fetch live road traffic for the current slot"
+    )
+    p_traffic.add_argument(
+        "--force", action="store_true", help="Re-fetch live feeds even if saved"
+    )
+    p_traffic.set_defaults(func=_cmd_traffic)
 
     p_merge = sub.add_parser(
         "merge-static", help="Rebuild stations_master.parquet from raw JSON"

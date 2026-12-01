@@ -61,3 +61,9 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# --- research: local-only decks and downloaded data --------------------------
+# Presentation decks (built by research/flip/scripts/deck/*.js) — not pushed
+research/presentations/
+# Paris Belib' Zenodo download (3.3 GB) and its parquet cache
+research/paris/data/

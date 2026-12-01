@@ -1,0 +1,20 @@
+{
+  "15": {
+    "lookback": 4,
+    "k": 5,
+    "best_iteration": 871,
+    "device": "cpu"
+  },
+  "30": {
+    "lookback": 4,
+    "k": 10,
+    "best_iteration": 976,
+    "device": "cpu"
+  },
+  "60": {
+    "lookback": 4,
+    "k": 3,
+    "best_iteration": 1001,
+    "device": "cpu"
+  }
+}

@@ -22,6 +22,7 @@ From `D:\University\Final_Project\Coding\AI`:
 python -m extraction init
 python -m extraction static
 python -m extraction live
+python -m extraction traffic
 python -m extraction status
 ```
 
@@ -36,6 +37,17 @@ python -m extraction status
 ### Live raw JSON (hourly)
 
 - `live/raw/<YYYY-MM-DD>/hour-<HH>/<City>.json`
+
+### Traffic (every 15 minutes, gzipped)
+
+Runs after the EV step in `run_extract_live.bat`. Each file is `{"fetched_at", "body"}`, where `body` is the full TDX response.
+
+- `traffic/raw/<YYYY-MM-DD>/hour-<HH-MM>/vd_<City>.json.gz` (detectors: speed, volume, occupancy)
+- `traffic/raw/<YYYY-MM-DD>/hour-<HH-MM>/section_<City>.json.gz` (sections: speed, travel time, congestion)
+- `traffic/static/{vd,section}/<City>/<YYYY-MM-DD>.json.gz` (detector positions, section shapes; daily)
+- `traffic/processed/daily/{vd,section}_<YYYY-MM-DD>.parquet`
+
+`speed` is empty when no vehicle was measured. For causal features use `fetched_at`, not `snapshot_at`: `snapshot_at` is the start of the 15-minute slot, several minutes before the data was fetched. Cities are set in `TRAFFIC_CITIES` in `tdx.py`.
 
 ### Processed outputs
 

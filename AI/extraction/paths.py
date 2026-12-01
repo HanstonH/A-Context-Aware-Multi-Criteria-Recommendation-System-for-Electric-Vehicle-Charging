@@ -30,6 +30,9 @@ def ensure_layout() -> None:
         "static/processed",
         "live/raw",
         "live/processed/daily",
+        "traffic/raw",
+        "traffic/static",
+        "traffic/processed/daily",
         "logs",
     ):
         (_root() / sub).mkdir(parents=True, exist_ok=True)
@@ -99,6 +102,19 @@ def live_processed_latest() -> Path:
 
 def live_daily_parquet(date_str: str) -> Path:
     return _root() / "live" / "processed" / "daily" / f"{date_str}.parquet"
+
+
+def traffic_raw_path(date_str: str, slot_str: str, kind: str, city: str) -> Path:
+    slot_dir = _root() / "traffic" / "raw" / date_str / f"hour-{slot_str}"
+    return slot_dir / f"{kind}_{city}.json.gz"
+
+
+def traffic_static_path(kind: str, city: str, date_str: str) -> Path:
+    return _root() / "traffic" / "static" / kind / city / f"{date_str}.json.gz"
+
+
+def traffic_daily_parquet(kind: str, date_str: str) -> Path:
+    return _root() / "traffic" / "processed" / "daily" / f"{kind}_{date_str}.parquet"
 
 
 def now_local() -> datetime:

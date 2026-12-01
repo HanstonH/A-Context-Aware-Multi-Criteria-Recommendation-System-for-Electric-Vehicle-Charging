@@ -140,6 +140,7 @@ def main():
     hb = pd.read_parquet(out / "preds" / f"{HIST}.parquet")[KEY + ["p_15"]].rename(columns={"p_15": "pb"})
     y = lab[KEY + ["ts", "flip_15"]].merge(hb, on=KEY).merge(busy[["n_idx", "busy"]], on="n_idx")
     y["day"] = y.ts.dt.date
+    rsc = []
     rs = ["| model (15 min, K=4 rows) | subset | PR-AUC | BSS vs historical [95% CI] |", "|---|---|---:|---|"]
     for lbl, src in [("XGBoost — original K=1 run", ROOT / "results" / "preds" / f"{XGB}.parquet"),
                      ("XGBoost — K=4 rows (this run)", out / "preds" / f"{XGB}.parquet"),
@@ -149,7 +150,9 @@ def main():
         assert len(z) == len(y), f"{src} does not cover the K=4 rows"
         for sub, msk in (("all", np.ones(len(z), bool)), ("busiest20", z.busy.values)):
             r = evaluate(z.flip_15[msk].values, z.p_15[msk].values, z.pb[msk].values, z.day[msk].values)
+            rsc.append(dict(model=lbl, subset=sub, pr_auc=r["pr_auc"], bss=r["bss"], bss_lo=r["bss_lo"], bss_hi=r["bss_hi"]))
             rs.append(f"| {lbl} | {sub} | {r['pr_auc']:.4f} | {r['bss']:+.4f} [{r['bss_lo']:+.4f}, {r['bss_hi']:+.4f}] |")
+    pd.DataFrame(rsc).to_csv(out / "rescore_15_k4rows.csv", index=False)
     san += ["", "Original 15-min models re-scored on exactly the K=4 test rows (the same rows and historical reference):", "",
             *rs, "",
             "The original K=1 SDGNN keeps its skill on these rows, so the lower 15-min SDGNN score in this run comes from "

@@ -1,0 +1,54 @@
+grid 22176 x 91  device=cpu
+traffic radius 0.3 km: station-time coverage 0.859, median arcs used 4
+traffic radius 0.5 km: station-time coverage 0.968, median arcs used 5
+traffic radius 1.0 km: station-time coverage 0.979, median arcs used 5
+[h=15] train: rows 1,146,134 positives 4,294 rate 0.00375 (2020-07-03 00:00:00 -> 2020-12-31 23:30:00)
+[h=15] val: rows 130,613 positives 1,241 rate 0.00950 (2021-01-01 00:00:00 -> 2021-01-24 23:30:00)
+[h=15] test: rows 141,640 positives 925 rate 0.00653 (2021-01-25 00:00:00 -> 2021-02-18 23:30:00)
+[h=15] historical: {'daytype': 'wkday2', 'tod': 'hour', 'm': 200, 'val_brier': 0.009358277746155734}
+   tune L=4 k=0: val_logloss=0.038931
+   tune L=4 k=3: val_logloss=0.038664
+   tune L=4 k=5: val_logloss=0.038694
+   tune L=4 k=10: val_logloss=0.038617
+   tune L=8 k=0: val_logloss=0.038678
+   tune L=8 k=3: val_logloss=0.038634
+   tune L=8 k=5: val_logloss=0.038598
+   tune L=8 k=10: val_logloss=0.038596
+   tune L=16 k=0: val_logloss=0.038661
+   tune L=16 k=3: val_logloss=0.038649
+   tune L=16 k=5: val_logloss=0.038524
+   tune L=16 k=10: val_logloss=0.038565
+[tune] chosen L=16 k=5
+[h=15] xgb_base: val_logloss=0.038505 val_brier=0.0087841 it=103 (218s)
+[h=15] xgb_weather: val_logloss=0.038439 val_brier=0.0087783 it=103 (238s)
+[h=15] xgb_traffic_leaky: val_logloss=0.038491 val_brier=0.0087853 it=100 (259s)
+[h=15] xgb_traffic_0.3km: val_logloss=0.038720 val_brier=0.0088003 it=114 (283s)
+[h=15] xgb_traffic_0.5km: val_logloss=0.038642 val_brier=0.0087907 it=129 (308s)
+[h=15] xgb_traffic_1.0km: val_logloss=0.038622 val_brier=0.0087984 it=133 (336s)
+[h=15] validation pick among base/traffic radii: xgb_base
+[h=15] xgb_traffic_1.0km_weather: val_logloss=0.038555
+[h=30] train: rows 1,133,593 positives 8,152 rate 0.00719 (2020-07-03 00:00:00 -> 2020-12-31 23:15:00)
+[h=30] val: rows 128,748 positives 2,280 rate 0.01771 (2021-01-01 00:00:00 -> 2021-01-24 23:15:00)
+[h=30] test: rows 139,511 positives 1,736 rate 0.01244 (2021-01-25 00:00:00 -> 2021-02-18 23:15:00)
+[h=30] historical: {'daytype': 'wkday2', 'tod': 'hour', 'm': 200, 'val_brier': 0.017214247419231676}
+[h=30] xgb_base: val_logloss=0.064464 val_brier=0.0156872 it=117 (399s)
+[h=30] xgb_weather: val_logloss=0.064260 val_brier=0.0156758 it=104 (421s)
+[h=30] xgb_traffic_leaky: val_logloss=0.064454 val_brier=0.0156910 it=125 (445s)
+[h=30] xgb_traffic_0.3km: val_logloss=0.064715 val_brier=0.0157305 it=119 (472s)
+[h=30] xgb_traffic_0.5km: val_logloss=0.064603 val_brier=0.0157082 it=143 (500s)
+[h=30] xgb_traffic_1.0km: val_logloss=0.064661 val_brier=0.0157168 it=143 (528s)
+[h=30] validation pick among base/traffic radii: xgb_base
+[h=30] xgb_traffic_0.5km_weather: val_logloss=0.064395
+[h=60] train: rows 1,113,412 positives 14,989 rate 0.01346 (2020-07-03 00:00:00 -> 2020-12-31 22:45:00)
+[h=60] val: rows 125,924 positives 4,050 rate 0.03216 (2021-01-01 00:00:00 -> 2021-01-24 22:45:00)
+[h=60] test: rows 136,259 positives 3,142 rate 0.02306 (2021-01-25 00:00:00 -> 2021-02-18 22:45:00)
+[h=60] historical: {'daytype': 'wkday2', 'tod': 'hour', 'm': 200, 'val_brier': 0.030543697368325243}
+[h=60] xgb_base: val_logloss=0.105380 val_brier=0.0272194 it=151 (593s)
+[h=60] xgb_weather: val_logloss=0.104929 val_brier=0.0272268 it=140 (619s)
+[h=60] xgb_traffic_leaky: val_logloss=0.105213 val_brier=0.0272066 it=120 (641s)
+[h=60] xgb_traffic_0.3km: val_logloss=0.105764 val_brier=0.0273009 it=130 (666s)
+[h=60] xgb_traffic_0.5km: val_logloss=0.105663 val_brier=0.0272723 it=131 (692s)
+[h=60] xgb_traffic_1.0km: val_logloss=0.105657 val_brier=0.0273088 it=97 (714s)
+[h=60] validation pick among base/traffic radii: xgb_base
+[h=60] xgb_traffic_1.0km_weather: val_logloss=0.105249
+done in 739s

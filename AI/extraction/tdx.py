@@ -22,6 +22,21 @@ from API import TDXClient, TDX_CITIES  # noqa: E402
 UNSUPPORTED_EV_CITIES = {"LienchiangCounty"}
 SUPPORTED_EV_CITIES = tuple(c for c in TDX_CITIES if c not in UNSUPPORTED_EV_CITIES)
 
+# Cities whose live traffic was fresh and near EV stations when tested on
+# 2026-11-25. Left out: Taichung VD (empty), Tainan (stale), NewTaipei (no feed).
+TRAFFIC_CITIES: dict[str, tuple[str, ...]] = {
+    "vd": ("Taipei", "Taoyuan", "Kaohsiung", "Keelung"),
+    "section": ("Taipei", "Taoyuan", "Taichung", "YilanCounty", "PingtungCounty"),
+}
+_TRAFFIC_LIVE_PATH = {
+    "vd": "/v2/Road/Traffic/Live/VD/City/{city}",
+    "section": "/v2/Road/Traffic/Live/City/{city}",
+}
+_TRAFFIC_STATIC_PATH = {
+    "vd": "/v2/Road/Traffic/VD/City/{city}",
+    "section": "/v2/Road/Traffic/SectionShape/City/{city}",
+}
+
 
 class RawTDXClient(TDXClient):
     """Fetch complete TDX JSON responses (not unwrapped arrays)."""
@@ -44,6 +59,14 @@ class RawTDXClient(TDXClient):
             f"/v1/EV/ConnectorLiveStatus/City/{city}", {"$top": top}
         )
 
+    def fetch_traffic_live_body(self, kind: str, city: str, *, top: int = 10000) -> Any:
+        self._validate_city(city)
+        return self._get(_TRAFFIC_LIVE_PATH[kind].format(city=city), {"$top": top})
+
+    def fetch_traffic_static_body(self, kind: str, city: str, *, top: int = 10000) -> Any:
+        self._validate_city(city)
+        return self._get(_TRAFFIC_STATIC_PATH[kind].format(city=city), {"$top": top})
+
 
 def build_client() -> RawTDXClient:
     client_id = os.getenv("TDX_CLIENT_ID")
@@ -60,5 +83,6 @@ __all__ = [
     "TDX_CITIES",
     "UNSUPPORTED_EV_CITIES",
     "SUPPORTED_EV_CITIES",
+    "TRAFFIC_CITIES",
     "build_client",
 ]

@@ -13,5 +13,14 @@ if exist ".venv\Scripts\python.exe" (
     python -m extraction live >> "%LOCAL_LOG%" 2>&1
 )
 set ERR=%ERRORLEVEL%
-echo [%DATE% %TIME%] END exit=%ERR%>> "%LOCAL_LOG%"
+
+REM Traffic runs second and separately; its failures never change the EV exit code.
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" -m extraction traffic >> "%LOCAL_LOG%" 2>&1
+) else (
+    python -m extraction traffic >> "%LOCAL_LOG%" 2>&1
+)
+>> "%LOCAL_LOG%" echo [%DATE% %TIME%] TRAFFIC exit=%ERRORLEVEL%
+REM Redirect comes first: "exit=0>>" would make cmd read the 0 as a file handle.
+>> "%LOCAL_LOG%" echo [%DATE% %TIME%] END exit=%ERR%
 exit /b %ERR%

@@ -83,11 +83,31 @@ def update_live(
     _write(data)
 
 
+def update_traffic(
+    *,
+    date_str: str,
+    slot_str: str,
+    run_summary: dict[str, int],
+    rows: dict[str, int],
+) -> None:
+    data = _read()
+    data["traffic"] = {
+        "last_archive_path": f"traffic/raw/{date_str}/hour-{slot_str}",
+        "last_refresh": datetime.now(timezone.utc).isoformat(),
+        "snapshot_at": snapshot_at_from_slot(date_str, slot_str),
+        "rows_merged": rows,
+        "last_run": run_summary,
+    }
+    _write(data)
+
+
 def show_status() -> dict[str, Any]:
     data = _read()
     manifest = Manifest()
     data["manifest_static"] = manifest.count_by_phase_status("static")
     data["manifest_live"] = manifest.count_by_phase_status("live")
+    data["manifest_traffic"] = manifest.count_by_phase_status("traffic")
+    data["last_traffic_run"] = manifest.last_run("traffic")
     data["last_static_run"] = manifest.last_run("static")
     data["last_live_run"] = manifest.last_run("live")
     return data
