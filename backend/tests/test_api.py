@@ -158,3 +158,16 @@ def test_station_list_for_web_map(client):
     assert body["ok"] and len(body["stations"]) == 3008
     first = body["stations"][0]
     assert {"id", "name", "lat", "lng", "city", "charging_points"} <= first.keys()
+
+
+def test_security_headers(client):
+    resp = client.get("/api/health")
+    assert resp.headers["X-Content-Type-Options"] == "nosniff"
+    assert resp.headers["X-Frame-Options"] == "DENY"
+    assert resp.headers["Cache-Control"] == "no-store"
+    assert "Strict-Transport-Security" not in resp.headers  # plain http locally
+    # Behind Railway's HTTPS edge, browsers are told to always use HTTPS.
+    https = client.get("/api/health", headers={"X-Forwarded-Proto": "https"})
+    assert https.headers["Strict-Transport-Security"].startswith("max-age=")
+    # Errors get the headers too.
+    assert client.get("/api/nope").headers["X-Content-Type-Options"] == "nosniff"

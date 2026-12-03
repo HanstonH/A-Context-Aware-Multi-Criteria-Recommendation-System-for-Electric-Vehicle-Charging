@@ -31,6 +31,22 @@ app.json.ensure_ascii = False
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
 
 
+@app.after_request
+def _security_headers(resp: Response) -> Response:
+    """Headers for an API that only returns JSON and WAV, never pages to render."""
+    h = resp.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")  # don't guess types (JSON stays JSON)
+    h.setdefault("X-Frame-Options", "DENY")  # never shown inside another site's frame
+    h.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    # Login tokens, accounts and history must not be kept by browsers or proxies.
+    # Responses that set their own policy (speech audio) keep it.
+    h.setdefault("Cache-Control", "no-store")
+    if request.headers.get("X-Forwarded-Proto", request.scheme) == "https":
+        h.setdefault("Strict-Transport-Security", "max-age=31536000")  # always use HTTPS
+    return resp
+
+
 class BadRequest(ValueError):
     pass
 
