@@ -1,0 +1,153 @@
+{
+ "lambda_regularized": 1,
+ "neural_hp": {
+  "emb": 4,
+  "lam": 30.0
+ },
+ "bootstrap": {
+  "offline_test_w_l1_bayes_minus_neural": {
+   "mean": -0.00819372013132774,
+   "ci95": [
+    -0.010303206657747553,
+    -0.006068616994962501
+   ],
+   "units": 745
+  },
+  "offline_test_logloss_bayes_minus_neural": {
+   "mean": -0.007536471034605012,
+   "ci95": [
+    -0.010438497593079016,
+    -0.004605811678462373
+   ],
+   "units": 745
+  },
+  "offline_test_hit1_bayes_minus_neural": {
+   "mean": 0.00028093563301056764,
+   "ci95": [
+    -0.0018996860964059106,
+    0.0024845191572161465
+   ],
+   "units": 745
+  },
+  "closed_test_regret_bayes-greedy_minus_neural-greedy": {
+   "mean": -7.082650400412606e-05,
+   "ci95": [
+    -0.001463538192434524,
+    0.0012725872924416912
+   ],
+   "units": 735
+  },
+  "closed_test_hit1_bayes-greedy_minus_neural-greedy": {
+   "mean": -0.011496598639455782,
+   "ci95": [
+    -0.02258503401360544,
+    -0.0016309523809523855
+   ],
+   "units": 735
+  },
+  "closed_test_w_l1_bayes-greedy_minus_neural-greedy": {
+   "mean": 0.0008399387859083461,
+   "ci95": [
+    -0.009382407592092613,
+    0.011402149948581648
+   ],
+   "units": 735
+  },
+  "closed_test_regret_bayes-thompson_minus_neural-greedy": {
+   "mean": -0.0012095320535723212,
+   "ci95": [
+    -0.0025387486421013647,
+    0.00020786906460590235
+   ],
+   "units": 735
+  },
+  "closed_test_hit1_bayes-thompson_minus_neural-greedy": {
+   "mean": -0.006326530612244896,
+   "ci95": [
+    -0.016666666666666663,
+    0.0034693877551020408
+   ],
+   "units": 735
+  },
+  "closed_test_w_l1_bayes-thompson_minus_neural-greedy": {
+   "mean": -0.0037396286558009427,
+   "ci95": [
+    -0.014333471530108331,
+    0.006677908753201652
+   ],
+   "units": 735
+  },
+  "offline_ood_w_l1_bayes_minus_neural": {
+   "mean": -0.006772888970263594,
+   "ci95": [
+    -0.008785603950453464,
+    -0.00470272969350839
+   ],
+   "units": 745
+  },
+  "offline_ood_logloss_bayes_minus_neural": {
+   "mean": -0.013036598156576427,
+   "ci95": [
+    -0.016136877462672984,
+    -0.010264337091263074
+   ],
+   "units": 745
+  },
+  "offline_ood_hit1_bayes_minus_neural": {
+   "mean": 0.0003579418344519013,
+   "ci95": [
+    -0.001764248428677959,
+    0.002612229679343771
+   ],
+   "units": 745
+  },
+  "closed_ood_regret_bayes-greedy_minus_neural-greedy": {
+   "mean": 0.00043641273238918067,
+   "ci95": [
+    -0.001513716937277651,
+    0.0024987941908937946
+   ],
+   "units": 745
+  },
+  "closed_ood_hit1_bayes-greedy_minus_neural-greedy": {
+   "mean": -0.012550335570469801,
+   "ci95": [
+    -0.02329026845637584,
+    -0.0021442953020134434
+   ],
+   "units": 745
+  },
+  "closed_ood_w_l1_bayes-greedy_minus_neural-greedy": {
+   "mean": 0.005551020680433162,
+   "ci95": [
+    -0.005238201966335625,
+    0.015742617022633295
+   ],
+   "units": 745
+  },
+  "closed_ood_regret_bayes-thompson_minus_neural-greedy": {
+   "mean": -0.00016599407738437577,
+   "ci95": [
+    -0.001962556063599371,
+    0.0015816587223603704
+   ],
+   "units": 745
+  },
+  "closed_ood_hit1_bayes-thompson_minus_neural-greedy": {
+   "mean": -0.014630872483221476,
+   "ci95": [
+    -0.025307046979865775,
+    -0.003624161073825506
+   ],
+   "units": 745
+  },
+  "closed_ood_w_l1_bayes-thompson_minus_neural-greedy": {
+   "mean": -0.005093560668049355,
+   "ci95": [
+    -0.0163946565083248,
+    0.005949945966128043
+   ],
+   "units": 745
+  }
+ }
+}

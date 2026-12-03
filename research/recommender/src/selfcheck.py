@@ -23,7 +23,7 @@ def main():
     assert len(set(farthest_point(X, 4, rng))) == 4
     c = random_separated(X, L, 4, rng)
     assert len(set(c)) == 4 and set(c) <= set(pool)
-    w = np.array([0.6, 0.3, 0.1])
+    w = np.array([0.6, 0.3, 0.1])   # 3-criteria toy; policies are dimension-agnostic
     g = greedy(X, L, 4, w)
     assert np.isclose(X[g[0]] @ w, (X[pool] @ w).max())
     th = thompson(X, L, 4, w, rng.dirichlet(np.ones(3), 20))

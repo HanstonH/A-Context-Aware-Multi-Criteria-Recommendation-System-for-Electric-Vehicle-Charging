@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .config import path
+from .config import path, sim_dir
 from .simulator import context_matrix, true_weights
 from .utility import criteria_x, load_norm
 
@@ -31,12 +31,13 @@ class Sessions:
         return len(self.y)
 
 
-def load_sessions(cfg) -> Sessions:
+def load_sessions(cfg, seed: int | None = None) -> Sessions:
     data = path(cfg, "data")
+    sd = sim_dir(cfg, cfg["seed"] if seed is None else seed)
     cand = pd.read_parquet(data / "candidates.parquet")
-    sess = pd.read_parquet(data / "sessions.parquet").sort_values(["driver_id", "session", "slot"])
+    sess = pd.read_parquet(sd / "sessions.parquet").sort_values(["driver_id", "session", "slot"])
     req = pd.read_parquet(data / "requests.parquet").set_index("request_id")
-    users = pd.read_parquet(data / "users_true.parquet")
+    users = pd.read_parquet(sd / "users_true.parquet")
     k = cfg["cards"]["k"]
     Xc = criteria_x(cand, load_norm(data))
 

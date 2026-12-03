@@ -7,39 +7,53 @@
   "ccs2": 0.012674271229404344,
   "tesla": 0.01764705882352946
  },
+ "topup_requested_share": 0.45415873015873015,
+ "topup_share_after_fallback": 0.43408848527938465,
+ "topup_fallback_share": 0.04361806235146093,
  "candidates_median": 25.0,
  "candidates_p10_p90": [
-  17.0,
+  8.0,
   25.0
  ],
- "pareto_front_median": 5.0,
+ "pareto_front_median": 3.0,
  "pareto_front_p10_p90": [
-  2.0,
-  7.0
+  1.0,
+  5.0
  ],
- "pareto_front_share_of_candidates": 0.22398985237116809,
- "pareto_front_size_1_share": 0.022492970946579195,
- "criteria_median": {
-  "road_km": 3.344,
-  "drive_min": 6.689,
-  "wait_min": 0.026,
-  "charge_min": 217.439,
-  "total_min": 226.797,
-  "cost_ntd": 289.03,
-  "p_free": 0.999
+ "pareto_front_share_of_candidates": 0.1652305579038041,
+ "pareto_front_size_1_share": 0.12164302103868403,
+ "criteria_median_by_mode": {
+  "topup": {
+   "road_km": 6.77,
+   "drive_min": 13.54,
+   "wait_min": 0.01,
+   "charge_min": 36.23,
+   "time_min": 49.41,
+   "cost_ntd": 288.0,
+   "p_free": 1.0
+  },
+  "park": {
+   "road_km": 3.44,
+   "drive_min": 6.87,
+   "wait_min": 0.02,
+   "charge_min": 199.29,
+   "time_min": 7.73,
+   "cost_ntd": 262.54,
+   "p_free": 1.0
+  }
+ },
+ "pareto_front_median_by_mode": {
+  "topup": 3.0,
+  "park": 3.0
  },
  "norm": {
   "cost_ntd": [
-   311.7236612532286,
-   163.2299443798389
+   285.2689859763068,
+   144.17629293394342
   ],
-  "total_min": [
-   220.8849171961887,
-   123.75542745391567
-  ],
-  "p_free": [
-   0.9446754992388827,
-   0.1490232530492256
+  "time_min": [
+   25.035400835047795,
+   21.581579161452467
   ]
  }
 }

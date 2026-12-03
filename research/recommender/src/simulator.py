@@ -26,15 +26,18 @@ def sample_users(cfg, drivers: pd.DataFrame, rng) -> pd.DataFrame:
     for d in drivers.itertuples(index=False):
         dist = DIST[d.split]
         t = rng.choice(len(types), p=sc["type_mix"][dist])
-        z = np.log(np.array(sc["base_weights"][types[t]])) + rng.normal(0, sc["user_noise_sd"][dist], 3)
+        base = np.log(np.array(sc["base_weights"][types[t]]))
+        z = base + rng.normal(0, sc["user_noise_sd"][dist], len(base))
         scale = sc["scale_median"] * sc["scale_mult"][dist] * np.exp(rng.normal(0, sc["scale_log_sd"][dist]))
         rows.append((d.driver_id, d.split, types[t], *z, scale))
-    return pd.DataFrame(rows, columns=["driver_id", "split", "type", "z_cost", "z_time", "z_pfree", "scale"])
+    zc = [f"z_{c}" for c in cfg["criteria"]]
+    return pd.DataFrame(rows, columns=["driver_id", "split", "type", *zc, "scale"])
 
 
 def true_weights(users: pd.DataFrame, C: np.ndarray, E: np.ndarray, driver_ids: np.ndarray) -> np.ndarray:
     """w_true per session (without outliers) [S, D]."""
-    z = users.set_index("driver_id").loc[driver_ids, ["z_cost", "z_time", "z_pfree"]].values
+    zc = [c for c in users.columns if c.startswith("z_")]
+    z = users.set_index("driver_id").loc[driver_ids, zc].values
     return softmax(z + C @ E)
 
 
@@ -59,7 +62,7 @@ def simulate_choices(cfg, users, req, cand, X_all, rng) -> pd.DataFrame:
         X, L = X_all[s:e], layer[s:e]
         cards = random_separated(X, L, k, rng)
         outlier = rng.random() < sc["outlier_prob"]
-        w = rng.dirichlet(np.ones(3)) if outlier else W[i]
+        w = rng.dirichlet(np.ones(W.shape[1])) if outlier else W[i]
         u = scale[i] * X[cards] @ w + beta[: len(cards)]
         p = softmax(u)
         ch = rng.choice(len(cards), p=p)

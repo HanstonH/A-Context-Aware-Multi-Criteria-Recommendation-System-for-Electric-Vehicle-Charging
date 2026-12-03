@@ -6,7 +6,7 @@ Design decisions for the recommender stage, made 2026-12-03. Nothing is implemen
 ```
 Request (vehicle, GPS, destination, SoC, time, urgent toggle)
  → 1 Hard filter: plug fits, station reachable, corridor/radius → M candidates
- → 2 Enrich: P(free on arrival) [optional], total time, cost → criteria x_i
+ → 2 Enrich: cost, time (drive + expected wait [+ charge in top-up]) → criteria x_i
  → 3 Pareto frontier → utility U_i = wᵀx_i → 3–4 trade-off cards
  → 4 UI: template explanation; log chosen vs. rejected cards, slot, context
  → 5 Preference learner updates w for the next request
@@ -17,7 +17,8 @@ Request (vehicle, GPS, destination, SoC, time, urgent toggle)
 |---|---|
 | Prediction is an optional input to the decision model, not the core | `flip/` result: Brier skill only +3–5% over the historical rate. |
 | Use the XGBoost P(full) model, with the horizon (15/30/60) matched to travel time | XGBoost beat SDGNN at every horizon; arrival time is when availability matters. |
-| Criteria: cost, total time (drive + expected wait + charge), P(free) | Charge time already includes kW, so a separate kW criterion would count it twice. |
+| ~~Criteria: cost, total time, P(free)~~ → **cost and time only** (2026-12-03) | User decision: availability is not a preference. It enters as expected wait inside time, and as a hard filter. |
+| Two charging modes (option C): quick top-up = DC only, time = drive + wait + charge; park & charge = AC + DC, time = drive + wait | With charge time counted for slow chargers (≈ 4 h vs 7 min of driving), "time" only meant "pick DC". People leave slow chargers while they shop or work. |
 | POI not scored (display only) | User decision. |
 | Both learners constrain `w ≥ 0`, sum 1 (softmax), plus a separate scale/temperature | A negative weight ("prefers more expensive") is meaningless and breaks explanations; constraining only one model would make the comparison unfair. |
 | Drive time from the OSM road graph (no live traffic) | Free; the paid Google Routes API would add live traffic. Paris study: traffic added nothing measurable. |
@@ -75,4 +76,21 @@ Results: `results/STEPS_1-4.md`.
 | Driver = vehicle + 3 habitual places (sessions start at one of them) | Realistic, and it caches the road searches (3,150 instead of 31,500). |
 | Criteria x = z-scores of [−cost, −total time, P(free)] using train-request statistics | Puts the weights on a shared scale. |
 | Logging policy: well-separated Pareto cards (next Pareto layer added when the front has < 4), in random slot order | Random order makes the slot bias estimable from the logs. |
-| Main metrics for steps 5–6: w error and log-loss; hit@1 is secondary | The oracle is only 4–6 points above population MNL on hit@1 (standard error ~1.8 points). |
+| Main metrics for steps 5–6: w error and log-loss; hit@1 is secondary | The oracle is only 2–6 points above population MNL on hit@1 (standard error ~1.8 points). |
+| Mode: P(top-up) = 0.30 (+0.40 if SoC < 20%); urgent → always top-up; top-up with < 2 DC options falls back to park & charge (4%) | Low battery and urgency push drivers toward fast charging; the fallback reflects areas with no DC. |
+| Hard filter P(free on arrival) ≥ 0.5 | Availability is a filter, not a preference. |
+| Criteria normalized once over both modes (global z-score) | A fixed NT$-per-minute trade-off, so one user's weights mean the same in both modes. |
+| Mode is a context input (`topup`) | Lets the model learn "time matters more when topping up". |
+| Simulator: 2 types (cost 0.75/0.25, time 0.25/0.75); mix 55/45 in-dist, 25/75 OOD; context logit shifts low_soc +0.8, urgent +2.0, peak +0.3, top-up +0.8 (time vs cost) | Matches the 2 criteria. |
+| 5 seeds = 5 independent simulated datasets (step 3) + model seeds; the step-2 candidate sets are built once | Candidate sets are real-data geometry; preferences and choices are what is random. |
+
+## Results, steps 5–7 (2026-12-03)
+Report: `results/REPORT.md`.
+
+| Decision | Reason |
+|---|---|
+| Neural MNL: bounded per-user scale (exp ±1.5), weight decay 1e-2, 300 epochs, emb 4, λ 30 | Unbounded scale gave log-loss 13–16; weight decay 1e-4 overfit (val log-loss 1.14–1.48 → 1.06). |
+| Bayesian MNL: Laplace-EM prior, Monte-Carlo posterior predictive (64 samples) | Standard and cheap: 0.5 ms per user update. |
+| **Keep Bayesian MNL (+ Thompson cards) as the learner** | Neural is not better (offline slightly worse, closed loop equal); within the error bars → the simpler model, and Thompson needs uncertainty. |
+| Bayesian uncertainty is overconfident (coverage 0.62–0.75 vs 0.90) and is reported, not hidden | Laplace approximation + slightly biased population effects; a single-type check rules out a bug. |
+| DL can only win with structure MNL cannot express; next: a nonlinear/drifting simulator scenario and/or the stated-choice survey | The current simulator is MNL-shaped by construction. |

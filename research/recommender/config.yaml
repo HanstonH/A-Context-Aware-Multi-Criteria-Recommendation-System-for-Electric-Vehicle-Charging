@@ -1,6 +1,7 @@
 # Recommender research config (steps 1-4 of PLAN.md). Reasons: DECISIONS.md.
 
 seed: 42
+seeds: [42, 43, 44, 45, 46]   # simulator + model seeds (steps 3-7); step 2 is built once
 
 paths:
   flip_data: ../flip/data                                   # read-only: stations, grid, road graph
@@ -36,6 +37,9 @@ trip:
   weekend_share: 0.2857       # 2/7
   urgent_base: 0.05           # P(urgent); +urgent_low_soc when SoC < 0.15
   urgent_low_soc: 0.25
+  topup_base: 0.30            # P(quick top-up mode); +topup_low_soc when SoC < 0.20; urgent -> always top-up
+  topup_low_soc: 0.40
+  min_p_free: 0.50            # hard filter: drop stations unlikely to be free on arrival
 
 drivers:
   n: {train: 600, val: 150, test: 150, ood: 150}
@@ -46,21 +50,22 @@ drivers:
 cards:
   k: 4
 
-criteria: [cost, time, p_free]  # scored as -cost, -time, +p_free (higher = better)
+criteria: [cost, time]        # scored as -cost, -time (higher = better)
+# Mode: top-up = DC only, time = drive + wait + charge; park & charge = AC + DC, time = drive + wait.
 
 simulator:
-  types: [cost, time, reliability]
+  types: [cost, time]
   base_weights:                 # w on the simplex, order = criteria
-    cost:        [0.65, 0.25, 0.10]
-    time:        [0.15, 0.70, 0.15]
-    reliability: [0.15, 0.30, 0.55]
-  type_mix: {in_dist: [0.40, 0.35, 0.25], ood: [0.15, 0.25, 0.60]}
-  context: [low_soc, urgent, peak, weekend]
+    cost: [0.75, 0.25]
+    time: [0.25, 0.75]
+  type_mix: {in_dist: [0.55, 0.45], ood: [0.25, 0.75]}
+  context: [low_soc, urgent, peak, weekend, topup]
   context_effect:               # logit shift per context feature, order = criteria
-    low_soc: [0.0, 1.0, 0.5]
-    urgent:  [-0.5, 1.5, 0.5]
-    peak:    [0.0, 0.0, 0.4]
-    weekend: [0.0, 0.0, 0.0]
+    low_soc: [0.0, 0.8]
+    urgent:  [-0.5, 1.5]
+    peak:    [0.0, 0.3]
+    weekend: [0.0, 0.0]
+    topup:   [0.0, 0.8]
   user_noise_sd: {in_dist: 0.4, ood: 0.7}   # per-user logit noise
   scale_median: 4.0             # choice determinism (MNL scale)
   scale_log_sd: {in_dist: 0.3, ood: 0.3}

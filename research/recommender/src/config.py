@@ -23,6 +23,12 @@ def path(cfg: dict, key: str) -> Path:
     return p
 
 
+def sim_dir(cfg: dict, seed: int) -> Path:
+    d = path(cfg, "data") / "sim" / str(seed)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def seed_everything(seed: int) -> np.random.Generator:
     random.seed(seed)
     np.random.seed(seed)

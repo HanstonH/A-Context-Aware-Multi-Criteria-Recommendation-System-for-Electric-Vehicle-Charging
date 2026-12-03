@@ -1,0 +1,162 @@
+[
+ {
+  "seed": 42,
+  "train_s": {
+   "fixed": 0.018680299981497228,
+   "population": 0.04920110001694411,
+   "bayes": 5.09153159998823,
+   "neural": 2.4414533999515697
+  },
+  "update_ms_per_user": {
+   "regularized": 0.24062953029927991,
+   "bayes": 0.4917107383414303,
+   "neural": 0.3419906040028538
+  },
+  "params": {
+   "oracle": 0,
+   "population": 16,
+   "regularized": 16,
+   "bayes": 14,
+   "neural": 1446
+  },
+  "bayes_Sigma": [
+   [
+    0.9132,
+    0.0086
+   ],
+   [
+    0.0086,
+    0.1119
+   ]
+  ],
+  "bayes_em_iters": 6
+ },
+ {
+  "seed": 43,
+  "train_s": {
+   "fixed": 0.016110099968500435,
+   "population": 0.05261950008571148,
+   "bayes": 5.669328500051051,
+   "neural": 2.2921905999537557
+  },
+  "update_ms_per_user": {
+   "regularized": 0.2552355708391874,
+   "bayes": 0.5058791947819843,
+   "neural": 0.33460939599938644
+  },
+  "params": {
+   "oracle": 0,
+   "population": 16,
+   "regularized": 16,
+   "bayes": 14,
+   "neural": 1446
+  },
+  "bayes_Sigma": [
+   [
+    0.9205,
+    -0.0063
+   ],
+   [
+    -0.0063,
+    0.1196
+   ]
+  ],
+  "bayes_em_iters": 6
+ },
+ {
+  "seed": 44,
+  "train_s": {
+   "fixed": 0.020279699936509132,
+   "population": 0.0525738000869751,
+   "bayes": 4.985668299952522,
+   "neural": 2.294611699995585
+  },
+  "update_ms_per_user": {
+   "regularized": 0.2606174496046249,
+   "bayes": 0.5089751672899763,
+   "neural": 0.38960402684548756
+  },
+  "params": {
+   "oracle": 0,
+   "population": 16,
+   "regularized": 16,
+   "bayes": 14,
+   "neural": 1446
+  },
+  "bayes_Sigma": [
+   [
+    0.8276,
+    -0.0209
+   ],
+   [
+    -0.0209,
+    0.0978
+   ]
+  ],
+  "bayes_em_iters": 6
+ },
+ {
+  "seed": 45,
+  "train_s": {
+   "fixed": 0.016495199990458786,
+   "population": 0.09286650002468377,
+   "bayes": 4.9740813000826165,
+   "neural": 2.401465000002645
+  },
+  "update_ms_per_user": {
+   "regularized": 0.21886644297398175,
+   "bayes": 0.4703234896788861,
+   "neural": 0.31073288617018086
+  },
+  "params": {
+   "oracle": 0,
+   "population": 16,
+   "regularized": 16,
+   "bayes": 14,
+   "neural": 1446
+  },
+  "bayes_Sigma": [
+   [
+    0.8116,
+    -0.0129
+   ],
+   [
+    -0.0129,
+    0.1094
+   ]
+  ],
+  "bayes_em_iters": 6
+ },
+ {
+  "seed": 46,
+  "train_s": {
+   "fixed": 0.015541200060397387,
+   "population": 0.051226899959146976,
+   "bayes": 5.936834899941459,
+   "neural": 2.3464066000888124
+  },
+  "update_ms_per_user": {
+   "regularized": 0.22555436257697992,
+   "bayes": 0.592928858717666,
+   "neural": 0.32434899331814293
+  },
+  "params": {
+   "oracle": 0,
+   "population": 16,
+   "regularized": 16,
+   "bayes": 14,
+   "neural": 1446
+  },
+  "bayes_Sigma": [
+   [
+    0.9469,
+    -0.0176
+   ],
+   [
+    -0.0176,
+    0.1088
+   ]
+  ],
+  "bayes_em_iters": 6
+ }
+]

@@ -6,8 +6,8 @@ import json
 import numpy as np
 import pandas as pd
 
-CRIT_COLS = ("cost_ntd", "total_min", "p_free")
-SIGN = np.array([-1.0, -1.0, 1.0])          # higher x = better
+CRIT_COLS = ("cost_ntd", "time_min")
+SIGN = np.array([-1.0, -1.0])                # higher x = better
 
 
 def load_norm(data_dir) -> dict:
@@ -15,7 +15,7 @@ def load_norm(data_dir) -> dict:
 
 
 def criteria_x(df: pd.DataFrame, norm: dict) -> np.ndarray:
-    """[n, 3] z-scored criteria oriented so higher is better: [-cost, -time, p_free]."""
+    """[n, D] z-scored criteria oriented so higher is better: [-cost, -time]."""
     mu = np.array([norm[c][0] for c in CRIT_COLS])
     sd = np.array([norm[c][1] for c in CRIT_COLS])
     return SIGN * (df[list(CRIT_COLS)].values - mu) / sd

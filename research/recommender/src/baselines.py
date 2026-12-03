@@ -22,6 +22,9 @@ class Oracle:
     def __init__(self, slot_bias):
         self.beta = np.asarray(slot_bias, float)
 
+    def n_params(self):
+        return 0
+
     def predict(self, ds, fit_ds=None):
         X, mask, _, _ = _tensors(ds)
         lg = logits(X, mask, t(ds.w_true), t(ds.scale_true), t(self.beta[: ds.X.shape[1]]))
@@ -76,6 +79,18 @@ class PopulationMNL:
         fit_lbfgs([self.z0, self.Wc, self.log_s, self.beta], loss)
         return self
 
+    def fit_users(self, fit_ds, users):
+        return None
+
+    def weights(self, state, users, C, n_samples: int = 0, gen=None):
+        with torch.no_grad():
+            w = torch.softmax(self.z(t(C)), -1)
+            s = self.log_s.exp().expand(len(w))
+        return w.numpy(), s.numpy(), None
+
+    def n_params(self):
+        return int(self.z0.numel() + self.Wc.numel() + 1 + self.beta.numel())
+
     def predict(self, ds, fit_ds=None, delta=None):
         X, mask, _, C = _tensors(ds)
         with torch.no_grad():
@@ -110,6 +125,16 @@ class RegularizedMNL:
 
             fit_lbfgs([delta], loss)
         return {u: delta[i].detach() for u, i in uix.items()}
+
+    def weights(self, state, users, C, n_samples: int = 0, gen=None):
+        delta = torch.stack([state[u] for u in users])
+        with torch.no_grad():
+            w = torch.softmax(self.pop.z(t(C)) + delta, -1)
+            s = self.pop.log_s.exp().expand(len(w))
+        return w.numpy(), s.numpy(), None
+
+    def n_params(self):
+        return self.pop.n_params()
 
     def predict(self, ds, fit_ds=None):
         fit_ds = fit_ds if fit_ds is not None else ds.subset(np.zeros(len(ds), bool))

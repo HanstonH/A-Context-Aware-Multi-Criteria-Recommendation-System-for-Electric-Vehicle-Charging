@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charging Recommender Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical demo for a supervisor, calm and exact
+   IDEA a survey map with a legend panel: the request is plotted, the pipeline's stages are the map's layers
+   PICTURE the recommendation cards beside a 15 km map of real stations, filtered stations fading out
+   COLOUR land #fbfbf2, sea #bfe3ee header, contour brown for Pareto, magenta for the top pick, ink text
+   TYPE Overpass 800 titles + Overpass text
+   LAYOUT laptop: controls | cards | map, then the five stages in panels; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef0);--sea:light-dark(#bfe3ee,#12303c);--panel:light-dark(#ffffff,#132833);--line:light-dark(#d9d6c6,#2a4450);--muted:light-dark(#55636b,#9fb3bb);--brown:light-dark(#a8551b,#e0955a);--mag:light-dark(#d6127e,#ff5aa8);--off:light-dark(#cfccbd,#36505b);--soft:light-dark(#f1efe4,#183540)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px)}
+h2{font-size:22px}
+h3{font-size:17px}
+p{margin:0}
+.band{padding:clamp(20px,3vw,36px) max(4vw,16px)}
+.top{background:var(--sea)}
+.top p{max-width:70ch;margin-top:8px}
+.src{font-size:13px;color:var(--muted);margin-top:6px}
+.first{display:grid;grid-template-columns:290px minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.mapp{display:flex;flex-direction:column}
+.mapp .fig{flex:1}
+.ctxv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.ctxv div{background:var(--soft);border-radius:8px;padding:8px;text-align:center;font-size:13px}
+.ctxv b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--brown);margin-bottom:6px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+select,input[type=range]{width:100%;font:16px Overpass,sans-serif;color:var(--ink)}
+select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+input[type=range]{accent-color:var(--mag);min-height:32px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.btn{font:600 15px Overpass,sans-serif;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.main{background:var(--mag);color:#fff;border-color:var(--mag)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btns .btn{flex:1 1 auto}
+.req{font-size:15px;color:var(--muted);margin-bottom:10px}
+.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;cursor:pointer;transition:transform .15s}
+.card:hover{border-color:var(--ink)}
+.card.top{border:2px solid var(--mag);background:var(--panel)}
+.card.picked{outline:3px solid var(--brown)}
+.card[disabled]{cursor:default}
+.crow{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cname{font-weight:800;font-size:16px;overflow-wrap:anywhere}
+.cnum{font-weight:800;color:var(--mag);margin-right:6px}
+.cbig{font-weight:800;font-size:18px;white-space:nowrap}
+.why{font-size:15px;margin-top:4px}
+.meta{font-size:13px;color:var(--muted);margin-top:4px}
+.chip{display:inline-block;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:20px;padding:0 8px;margin-left:6px;color:var(--muted)}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Overpass,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.stages .wide{grid-column:1/-1}
+.stages>.pane{display:flex;flex-direction:column}
+.stages .fig{flex:1}
+.sub{font-size:15px;color:var(--muted);margin:4px 0 10px}
+.fun{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:6px 10px;align-items:center;font-size:14px}
+.bar{height:16px;background:var(--ink);border-radius:0 4px 4px 0}
+.fun .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto;max-height:340px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);font-size:13px}
+td:first-child,th:first-child{text-align:left;white-space:normal;min-width:12em}
+tr.pf td{color:var(--brown);font-weight:600}
+tr.shown td:first-child{box-shadow:inset 4px 0 var(--mag)}
+.wbar{display:flex;height:30px;border-radius:6px;overflow:hidden;font-size:14px;font-weight:700;color:#fff}
+.wbar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap}
+.note{font-size:14px;color:var(--muted);margin-top:8px}
+.msg{font-size:15px;margin-top:8px;min-height:1.5em}
+.load{padding:40px max(4vw,16px);font-size:18px}
+@media(max-width:1100px){.first{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ctl{grid-column:1/-1}.ctl form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}}
+@media(max-width:700px){.first,.stages{grid-template-columns:minmax(0,1fr)}.ctl form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fun{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+<h1>EV charging recommender: the full framework, live</h1>
+<p>Pick a start point and a situation. The pipeline filters real Taiwan stations, keeps the Pareto trade-offs between cost and time, and shows four cards. Each pick updates the driver’s Bayesian preference model, so the next cards fit them better.</p>
+<p class="src" id="src">Real TDX stations, prices and plugs · OSM road distances · availability history Jul–Aug 2026 · model fitted on 600 simulated drivers.</p>
+</header>
+<div id="load" class="load">Loading station data…</div>
+<main id="app" hidden>
+<section class="band first">
+<div class="pane ctl">
+<span class="tag">Input · request &amp; context</span>
+<form id="f" onsubmit="return false">
+<div><label for="persona">Who is choosing</label><select id="persona"><option value="you">You (click a card)</option><option value="cost">Simulated cost-saver</option><option value="time">Simulated time-saver</option></select></div>
+<div><label for="origin">Start point</label><select id="origin"></select></div>
+<div><label for="veh">Vehicle</label><select id="veh"></select></div>
+<div><label for="soc">Battery: <span id="socv"></span></label><input type="range" id="soc" min="5" max="60" step="1"></div>
+<div><label for="hour">Time: <span id="hourv"></span></label><input type="range" id="hour" min="6" max="23" step="1"></div>
+<div><label>Day</label><div class="seg" id="day"><button type="button" data-v="0">Weekday</button><button type="button" data-v="1">Weekend</button></div></div>
+<div><label>Charging mode</label><div class="seg" id="mode"><button type="button" data-v="1">Quick top-up</button><button type="button" data-v="0">Park &amp; charge</button></div></div>
+<div><label>Urgent</label><div class="seg" id="urg"><button type="button" data-v="0">No</button><button type="button" data-v="1">Yes</button></div></div>
+</form>
+<div class="btns"><button class="btn" id="rand" type="button">Random trip</button><button class="btn main" id="play" type="button" hidden>Auto-play 10 trips</button><button class="btn" id="reset" type="button">Reset driver</button></div>
+</div>
+<div class="pane">
+<span class="tag">Stage 4 · what the driver sees</span>
+<p class="req" id="req"></p>
+<div id="cards"></div>
+<p class="msg" id="msg"></p>
+</div>
+<div class="pane mapp">
+<span class="tag">Stage 1 · stations around the start point</span>
+<div class="fig" id="mapfig" style="min-height:330px"><svg id="map" role="img" aria-label="Map of stations within 15 km of the start point"></svg></div>
+<div class="legend"><span><i style="background:var(--off)"></i>Filtered out</span><span><i style="background:var(--ink)"></i>Candidate</span><span><i style="background:var(--brown)"></i>Pareto front</span><span><i style="background:var(--mag)"></i>Shown as a card</span></div>
+<h3 style="margin-top:16px">Deterministic filtering: hard rules only, nothing learned</h3>
+<div class="fun" id="fun" style="margin-top:8px"></div>
+<p class="note" id="fallback"></p>
+
+</div>
+</section>
+<section class="band stages" style="padding-top:0">
+<div class="pane">
+<span class="tag">Stage 3 · Pareto MCDM &amp; card set</span>
+<h2 id="s3h">Cost against time</h2>
+<p class="sub">Brown line: the Pareto front, where nothing is cheaper and faster at once. Dashed: equal-utility line under the driver’s current weights.</p>
+<div class="fig" id="scfig" style="min-height:360px"><svg id="sc" role="img" aria-label="Scatter of candidate stations, cost against time"></svg></div>
+</div>
+<div class="pane">
+<span class="tag">Stage 5 · online preference learner (Bayesian MNL)</span>
+<h2 id="s5h">What the app has learned about this driver</h2>
+<p class="sub" id="s5s"></p>
+<div class="wbar" id="wbar"></div>
+<p class="note" id="wnote"></p>
+<h3 style="margin-top:18px">Context vector <i>c</i> for this trip</h3>
+<p class="sub">The learned matrix <i>W</i> shifts the driver’s weights with it. Learned shift toward time: <span id="wc"></span>.</p>
+<div class="ctxv" id="ctxv"></div>
+<div class="fig" id="lcfig" style="min-height:260px;margin-top:12px"><svg id="lc" role="img" aria-label="Learned weight on cost after each trip, with 90% interval"></svg></div>
+<div class="legend"><span><i style="background:var(--mag)"></i>Learned weight on cost, calm weekday, park &amp; charge</span><span><i style="background:var(--soft);border:1px solid var(--mag)"></i>90% credible range</span><span id="lgtrue"><i style="background:var(--brown)"></i>True weight of the simulated driver</span></div>
+</div>
+<div class="pane wide">
+<span class="tag">Stage 2 · enrichment</span>
+<h2>Every candidate, scored on cost and time</h2>
+<p class="sub">Time = drive (30 km/h on the OSM road distance) + expected wait (1 − P(free)) × 20 min, + charging to 80% in quick top-up. Cost = energy × price + parking while charging.</p>
+<div class="scroll"><table><thead><tr><th>Station</th><th>Road km</th><th>kW</th><th>P(free)</th><th>Drive</th><th>Wait</th><th>Charge</th><th>Time, min</th><th>Cost, NT$</th><th>Pareto layer</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+</section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sig=z=>1/(1+Math.exp(-z));
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const inv2=m=>{const d=m[0][0]*m[1][1]-m[0][1]*m[1][0];return [[m[1][1]/d,-m[0][1]/d],[-m[1][0]/d,m[0][0]/d]]};
+const VEH={ccs1:'CCS1 car, 60 kWh',ccs2:'CCS2 car, 70 kWh',tesla:'Tesla, 75 kWh'};
+let D,M,PREC,T,S;
+
+function fresh(persona){return {persona,sessions:[],theta:[0,0],cov:M.Sigma,hist:[],truth:persona==='you'?null:newTruth(persona),picked:null}}
+function newTruth(type){const b=D.sim.base_weights[type];return {z:Math.log(b[1]/b[0])+gauss()*0.4*Math.SQRT2,scale:D.sim.scale_median*Math.exp(gauss()*0.3)}}
+function ctx(r){const low=Math.min(1,Math.max(0,(0.30-r.soc)/0.25));const peak=!r.weekend&&((r.hour>=7&&r.hour<9)||(r.hour>=17&&r.hour<20));return [low,r.urgent,peak?1:0,r.weekend,r.topup]}
+function wOf(c,th){const z=M.z0[0]+c.reduce((a,v,i)=>a+v*M.Wc[i][0],0)+th[0];const t=sig(z);return [1-t,t]}
+function trueW(c){const e=D.sim.context;let z=S.truth.z;e.forEach((n,i)=>{const f=D.sim.context_effect[n];z+=c[i]*(f[1]-f[0])});const t=sig(z);return [1-t,t]}
+function sampleTheta(){const a=S.cov[0][0],b=S.cov[1][0],c=S.cov[1][1];const l0=Math.sqrt(a),l1=b/l0,l2=Math.sqrt(Math.max(c-l1*l1,1e-12));const e0=gauss(),e1=gauss();return [S.theta[0]+l0*e0,S.theta[1]+l1*e0+l2*e1]}
+
+// ---- Stage 5: MAP + Laplace posterior over theta = [offset on cost/time balance, log-scale offset]
+function fg(th){let f=0.5*(th[0]*(PREC[0][0]*th[0]+PREC[0][1]*th[1])+th[1]*(PREC[1][0]*th[0]+PREC[1][1]*th[1]));const g=[PREC[0][0]*th[0]+PREC[0][1]*th[1],PREC[1][0]*th[0]+PREC[1][1]*th[1]];
+ for(const s of S.sessions){const w=wOf(s.c,th),sc=Math.exp(M.log_s0+th[1]);const u=s.X.map((x,k)=>sc*(w[0]*x[0]+w[1]*x[1])+M.beta[k]);const m=Math.max(...u),e=u.map(v=>Math.exp(v-m)),Z=e.reduce((a,b)=>a+b,0);
+  f+=-(u[s.y]-m-Math.log(Z));s.X.forEach((x,k)=>{const d=e[k]/Z-(k===s.y?1:0);g[0]+=d*sc*(x[1]-x[0])*w[1]*w[0];g[1]+=d*(u[k]-M.beta[k])})}
+ return [f,g]}
+function hess(th){const h=1e-5,H=[[0,0],[0,0]];for(let j=0;j<2;j++){const a=th.slice(),b=th.slice();a[j]+=h;b[j]-=h;const ga=fg(a)[1],gb=fg(b)[1];for(let i=0;i<2;i++)H[i][j]=(ga[i]-gb[i])/(2*h)}const o=(H[0][1]+H[1][0])/2;H[0][1]=H[1][0]=o;return H}
+function fit(){let th=S.theta.slice();for(let it=0;it<60;it++){const [f,g]=fg(th);if(Math.hypot(...g)<1e-8)break;let H=hess(th);let lam=0;
+  while(H[0][0]+lam<=0||(H[0][0]+lam)*(H[1][1]+lam)-H[0][1]**2<=0)lam=lam?lam*4:1e-3;const Hi=inv2([[H[0][0]+lam,H[0][1]],[H[1][0],H[1][1]+lam]]);
+  const st=[Hi[0][0]*g[0]+Hi[0][1]*g[1],Hi[1][0]*g[0]+Hi[1][1]*g[1]];let t=1;while(t>1e-6&&fg([th[0]-t*st[0],th[1]-t*st[1]])[0]>f-1e-4*t*(g[0]*st[0]+g[1]*st[1]))t/=2;th=[th[0]-t*st[0],th[1]-t*st[1]]}
+ S.theta=th;S.cov=inv2(hess(th))}
+function record(){const c0=[0,0,0,0,0];const ws=[];for(let i=0;i<300;i++)ws.push(wOf(c0,sampleTheta())[0]);ws.sort((a,b)=>a-b);
+ S.hist.push({n:S.sessions.length,m:wOf(c0,S.theta)[0],lo:ws[15],hi:ws[284],t:S.truth?trueW(c0)[0]:null})}
+
+// ---- Stages 1-3
+function pareto(F){const n=F.length,L=Array(n).fill(-1);let rem=[...Array(n).keys()],l=0;while(rem.length){const fr=rem.filter(i=>!rem.some(j=>j!==i&&F[j][0]<=F[i][0]&&F[j][1]<=F[i][1]&&(F[j][0]<F[i][0]||F[j][1]<F[i][1])));fr.forEach(i=>L[i]=l);rem=rem.filter(i=>L[i]<0);l++}return L}
+function pipeline(r){const o=D.origins[r.origin],v=D.vehicles.find(x=>x.name===r.veh),tc=D.trip;
+ const rangeKm=r.soc*v.capacity_kwh/v.kwh_per_km*tc.safety_factor;const arrH=(km)=>(r.hour+Math.floor(km/tc.speed_kmh))%24;
+ let mode=r.topup?'topup':'park',fun,ok;
+ for(const m of (r.topup?['topup','park']:['park'])){mode=m;const all=o.st;const plug=all.filter(([j])=>D.stations[j].kw[v.name+'|'+m]>0);const reach=plug.filter(([,km])=>km<=rangeKm);
+  ok=reach.filter(([j,km])=>D.stations[j].pf[r.weekend][arrH(km)]>=tc.min_p_free);fun=[['Within 15 km by road',all.length],[m==='topup'?'DC plug fits the car':'Plug fits the car',plug.length],['Reachable on this battery',reach.length],['P(free on arrival) ≥ 0.5',ok.length]];if(ok.length>=2)break}
+ ok=ok.slice().sort((a,b)=>a[1]-b[1]).slice(0,tc.max_candidates);fun.push(['Nearest 25 kept',ok.length]);
+ const energy=Math.max(tc.target_soc-r.soc,0)*v.capacity_kwh;
+ const cand=ok.map(([j,km])=>{const s=D.stations[j],kw=s.kw[v.name+'|'+mode],drive=km/tc.speed_kmh*60,p=s.pf[r.weekend][arrH(km)],wait=(1-p)*tc.wait_if_busy_min,charge=energy/kw*60;
+  const time=drive+wait+(mode==='topup'?charge:0),cost=energy*s.price+s.park*charge/60;
+  return {j,s,km,kw,p,drive,wait,charge,time,cost,x:[-(cost-D.norm.cost_ntd[0])/D.norm.cost_ntd[1],-(time-D.norm.time_min[0])/D.norm.time_min[1]]}});
+ const L=pareto(cand.map(c=>[c.cost,c.time]));cand.forEach((c,i)=>c.layer=L[i]);
+ return {cand,fun,mode,fell:r.topup&&mode==='park',o,energy,all:o.st}}
+function cards(cand,c){const pool=[];[...new Set(cand.map(x=>x.layer))].sort((a,b)=>a-b).forEach(l=>{if(pool.length<4)cand.forEach((x,i)=>{if(x.layer===l)pool.push(i)})});
+ const sc=(i,w)=>cand[i].x[0]*w[0]+cand[i].x[1]*w[1];const best=w=>pool.reduce((b,i)=>sc(i,w)>sc(b,w)?i:b,pool[0]);
+ const wm=wOf(c,S.theta),order=[best(wm)],src=['best'];for(let n=0;n<64&&order.length<4;n++){const j=best(wOf(c,sampleTheta()));if(!order.includes(j)){order.push(j);src.push('explore')}}
+ pool.slice().sort((a,b)=>sc(b,wm)-sc(a,wm)).forEach(j=>{if(order.length<4&&!order.includes(j)){order.push(j);src.push('fill')}});return {order,src,wm}}
+
+// ---- state and rendering
+let R,P,CARDS;
+function readForm(){return {origin:+$('#origin').value,veh:$('#veh').value,soc:+$('#soc').value/100,hour:+$('#hour').value,weekend:+$('#day').dataset.v,topup:+$('#mode').dataset.v,urgent:+$('#urg').dataset.v}}
+function setSeg(id,v){const el=$(id);el.dataset.v=v;el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)))}
+function writeForm(r){$('#origin').value=r.origin;$('#veh').value=r.veh;$('#soc').value=Math.round(r.soc*100);$('#hour').value=r.hour;setSeg('#day',r.weekend);setSeg('#mode',r.topup);setSeg('#urg',r.urgent)}
+function randomTrip(){const r=readForm(),tc=D.trip;r.soc=tc.soc_range[0]+Math.random()*(tc.soc_range[1]-tc.soc_range[0]);r.hour=6+Math.floor(Math.random()*18);r.weekend=Math.random()<tc.weekend_share?1:0;
+ r.urgent=Math.random()<tc.urgent_base+(r.soc<0.15?tc.urgent_low_soc:0)?1:0;r.topup=(r.urgent||Math.random()<tc.topup_base+(r.soc<0.2?tc.topup_low_soc:0))?1:0;writeForm(r)}
+const money=v=>'NT$'+Math.round(v);
+function explain(i,k){const a=CARDS.cand[CARDS.order[0]],b=CARDS.cand[i];if(k===0){const n=S.sessions.length,w=CARDS.wm,c=ctx(R);
+  let t=n?`Based on your last ${n} choice${n>1?'s':''}, you weigh cost ${Math.round(w[0]*100)}% and time ${Math.round(w[1]*100)}% here.`:`Starting guess from 600 other drivers: cost ${Math.round(w[0]*100)}%, time ${Math.round(w[1]*100)}%.`;
+  if(c[1])t+=' Urgent, so time counts more.';else if(c[0]>0.5)t+=' Low battery, so time counts more.';return t}
+ const dc=Math.round(b.cost-a.cost),dt=Math.round(b.time-a.time);if(!dc&&dt>0)return `Same price, +${dt} min vs. card 1`;if(!dt&&dc>0)return `Same time, +${money(dc)} vs. card 1`;if(dc<=0&&dt>=0)return `Saves ${money(-dc)}, +${Math.round(dt)} min vs. card 1`;if(dc>=0&&dt<=0)return `${Math.round(-dt)} min faster, +${money(dc)} vs. card 1`;if(dc<0&&dt<0)return 'Cheaper and faster than card 1';return `+${money(dc)} and +${Math.round(dt)} min: next Pareto layer`}
+function probs(){const c=ctx(R),w=wOf(c,S.theta),sc=Math.exp(M.log_s0+S.theta[1]);const u=CARDS.order.map((i,k)=>sc*(w[0]*P.cand[i].x[0]+w[1]*P.cand[i].x[1])+M.beta[k]);const m=Math.max(...u),e=u.map(v=>Math.exp(v-m)),Z=e.reduce((a,b)=>a+b,0);return e.map(v=>v/Z)}
+function run(){R=readForm();$('#socv').textContent=Math.round(R.soc*100)+'%';$('#hourv').textContent=String(R.hour).padStart(2,'0')+':00';
+ P=pipeline(R);const c=ctx(R);const days=R.weekend?'weekend':'weekday';
+ $('#req').textContent=`Trip ${S.sessions.length+1} · ${VEH[R.veh]} · ${Math.round(R.soc*100)}% battery · ${days} ${String(R.hour).padStart(2,'0')}:00${c[2]?' (peak)':''} · ${P.mode==='topup'?'quick top-up':'park & charge'}${R.urgent?' · urgent':''}`;
+ $('#fallback').textContent=P.fell?'Fewer than 2 DC stations passed, so this request fell back to park & charge (AC + DC).':'';
+ const CN=['Low SoC','Urgent','Peak hour','Weekend','Top-up'];$('#ctxv').innerHTML=c.map((v,i)=>`<div><b>${(+v).toFixed(v%1?2:0)}</b>${CN[i]}</div>`).join('');
+ const mx=P.fun[0][1]||1;$('#fun').innerHTML=P.fun.map(([l,n])=>`<span>${l}</span><div class="bar" style="width:${Math.max(n/mx*100,n?1:0)}%"></div><span class="n">${n}</span>`).join('');
+ if(P.cand.length<2){CARDS=null;$('#cards').innerHTML='<p class="why">No station passes the filters for this trip. Try more battery, another time or another start point.</p>';$('#tb').innerHTML='';drawAll();learner();return}
+ CARDS={...cards(P.cand,c),cand:P.cand};const pr=probs();const minC=Math.min(...P.cand.map(x=>x.cost)),minT=Math.min(...P.cand.map(x=>x.time));const sim=S.persona!=='you';
+ $('#cards').innerHTML=CARDS.order.map((i,k)=>{const x=P.cand[i];const badges=(x.cost===minC?'<span class="chip">Cheapest</span>':'')+(x.time===minT?'<span class="chip">Fastest</span>':'')+(CARDS.src[k]==='explore'?'<span class="chip">Trade-off to learn from</span>':'');
+  return `<button type="button" class="card${k===0?' top':''}" data-k="${k}"${sim?' disabled':''}><div class="crow"><span class="cname"><span class="cnum">${k+1}</span>${esc(x.s.name)}</span><span class="cbig">${money(x.cost)} · ${Math.round(x.time)} min</span></div>
+  <p class="why">${esc(explain(i,k))}${badges}</p><p class="meta">${x.km.toFixed(1)} km · ${x.kw} kW · ${Math.round(x.p*100)}% likely free · model’s guess you pick it: ${Math.round(pr[k]*100)}%</p></button>`}).join('');
+ const shown=new Set(CARDS.order);const rows=P.cand.map((x,i)=>({x,i})).sort((a,b)=>a.x.layer-b.x.layer||a.x.cost-b.x.cost);
+ $('#tb').innerHTML=rows.map(({x,i})=>`<tr class="${x.layer===0?'pf':''}${shown.has(i)?' shown':''}"><td>${esc(x.s.name)}</td><td>${x.km.toFixed(1)}</td><td>${x.kw}</td><td>${Math.round(x.p*100)}%</td><td>${x.drive.toFixed(0)}</td><td>${x.wait.toFixed(0)}</td><td>${P.mode==='topup'?x.charge.toFixed(0):'–'}</td><td>${x.time.toFixed(0)}</td><td>${Math.round(x.cost)}</td><td>${x.layer+1}</td></tr>`).join('');
+ const nf=P.cand.filter(x=>x.layer===0).length;$('#s3h').textContent=`${nf} of ${P.cand.length} candidates are on the Pareto front`;
+ drawAll();learner()}
+function choose(k){if(!CARDS)return;const before=wOf([0,0,0,0,0],S.theta)[0];const c=ctx(R);
+ S.sessions.push({X:CARDS.order.map(i=>P.cand[i].x),y:k,c});fit();record();const after=wOf([0,0,0,0,0],S.theta)[0];
+ const nm=P.cand[CARDS.order[k]].s.name;$('#msg').textContent=`${S.persona==='you'?'You':'The simulated driver'} picked card ${k+1} (${nm}). Weight on cost: ${Math.round(before*100)}% → ${Math.round(after*100)}%.`;
+ document.querySelectorAll('.card')[k]?.classList.add('picked');setTimeout(()=>{randomTrip();run()},S.persona==='you'?700:350)}
+function simPick(){const c=ctx(R),w=trueW(c);const u=CARDS.order.map((i,k)=>S.truth.scale*(w[0]*P.cand[i].x[0]+w[1]*P.cand[i].x[1])+(D.sim.slot_bias[k]||0));const m=Math.max(...u),e=u.map(v=>Math.exp(v-m)),Z=e.reduce((a,b)=>a+b,0);let r=Math.random()*Z,k=0;while(k<e.length-1&&(r-=e[k])>0)k++;return k}
+function learner(){const c=ctx(R),w=wOf(c,S.theta),n=S.sessions.length;
+ $('#wbar').innerHTML=`<div style="width:${w[0]*100}%;background:var(--brown)">Cost ${Math.round(w[0]*100)}%</div><div style="width:${w[1]*100}%;background:var(--ink);color:var(--bg)">Time ${Math.round(w[1]*100)}%</div>`;
+ $('#s5s').textContent=n?`${n} choice${n>1?'s':''} so far. Posterior θ = [${S.theta[0].toFixed(2)}, ${S.theta[1].toFixed(2)}], sd [${Math.sqrt(S.cov[0][0]).toFixed(2)}, ${Math.sqrt(S.cov[1][1]).toFixed(2)}]. Each update takes well under a millisecond.`:'No choices yet: the driver starts at the population prior, learned from 600 simulated drivers.';
+ $('#wnote').textContent=`Weights for this trip’s situation${S.truth?`; the simulated driver’s true weights here are cost ${Math.round(trueW(c)[0]*100)}%, time ${Math.round(trueW(c)[1]*100)}%`:''}.`;$('#lgtrue').hidden=!S.truth}
+
+// ---- drawings
+const css=v=>getComputedStyle(document.body).getPropertyValue(v);
+function drawMap(){const s=$('#map'),W=s.clientWidth,H=s.clientHeight;if(!W||!P)return;const o=P.o,R0=Math.min(W,H)/2-18,cx=W/2,cy=H/2,view=Math.max(3,1.25*Math.max(0,...P.cand.map(c=>c.km))),k=R0/view,cos=Math.cos(o.lat*Math.PI/180);
+ const xy=st=>[cx+(st.lon-o.lon)*cos*111.32*k,cy-(st.lat-o.lat)*110.57*k];const shown=new Set(CARDS?CARDS.order.map(i=>P.cand[i].j):[]);const cset=new Map(P.cand.map(c=>[c.j,c]));
+ let h=`<defs><clipPath id="mclp"><rect width="${W}" height="${H}"/></clipPath></defs>`+[1,2,5,10,15].filter(r=>r<=view*1.05&&r>=view/5).map(r=>`<circle cx="${cx}" cy="${cy}" r="${r*k}" fill="none" stroke="var(--brown)" stroke-opacity=".35" stroke-dasharray="3 4"/><text x="${cx+4}" y="${cy-r*k+14}">${r} km</text>`).join('');
+ h+=P.all.map(([j])=>{if(cset.has(j))return '';const [x,y]=xy(D.stations[j]);return `<circle cx="${x}" cy="${y}" r="2.5" fill="var(--off)"/>`}).join('');
+ h+=P.cand.map(c=>{const [x,y]=xy(c.s);return `<circle cx="${x}" cy="${y}" r="${c.layer===0?6:4.5}" fill="${c.layer===0?'var(--brown)':'var(--ink)'}" stroke="var(--panel)" stroke-width="1.5"/>`}).join('');
+ if(CARDS)CARDS.order.forEach((i,n)=>{const [x,y]=xy(P.cand[i].s);h+=`<circle cx="${x}" cy="${y}" r="11" fill="var(--mag)" stroke="var(--panel)" stroke-width="2"/><text x="${x}" y="${y+4.5}" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:800">${n+1}</text>`});
+ h+=`<rect x="${cx-7}" y="${cy-7}" width="14" height="14" fill="var(--ink)" stroke="var(--panel)" stroke-width="2" transform="rotate(45 ${cx} ${cy})"/><text x="${cx+12}" y="${cy+20}" font-weight="700">${esc(o.name)}</text>`;s.innerHTML=h}
+function drawSc(){const s=$('#sc'),W=s.clientWidth,H=s.clientHeight;if(!W||!P||!P.cand.length){if(s)s.innerHTML='';return}const m={l:52,r:16,t:12,b:40};
+ const xs=P.cand.map(c=>c.cost),ys=P.cand.map(c=>c.time);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const px=(x1-x0)*0.08||10,py=(y1-y0)*0.08||2;
+ const X=v=>m.l+(v-x0+px)/(x1-x0+2*px)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0+py)/(y1-y0+2*py)*(H-m.t-m.b);
+ const tk=(a,b,n)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/n||1)));const step=[1,2,5,10].map(f=>f*st).find(f=>(b-a)/f<=n)||st*10;const out=[];for(let v=Math.ceil(a/step)*step;v<=b;v+=step)out.push(v);return out};
+ let h='';const nx=W<520?3:6;tk(x0-px,x1+px,nx).forEach(v=>h+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${Math.round(v)}</text>`);
+ tk(y0-py,y1+py,5).forEach(v=>h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`);
+ h+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Cost, NT$</text><text x="12" y="${m.t+2}" transform="rotate(-90 12 ${m.t+2})" text-anchor="end">Time, min</text>`;
+ if(CARDS){const a=P.cand[CARDS.order[0]],w=CARDS.wm,sx=D.norm.cost_ntd[1],sy=D.norm.time_min[1];const slope=-(w[0]/sx)/(w[1]/sy);const ya=v=>a.time+slope*(v-a.cost);
+  h+=`<line x1="${X(x0-px)}" y1="${Y(ya(x0-px))}" x2="${X(x1+px)}" y2="${Y(ya(x1+px))}" stroke="var(--mag)" stroke-dasharray="6 5" stroke-width="1.5" clip-path="url(#clp)"/>`}
+ const f=P.cand.filter(c=>c.layer===0).sort((a,b)=>a.cost-b.cost);h+=`<defs><clipPath id="clp"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath></defs>`;
+ h+=`<polyline points="${f.map(c=>X(c.cost)+','+Y(c.time)).join(' ')}" fill="none" stroke="var(--brown)" stroke-width="2"/>`;
+ h+=P.cand.map(c=>`<circle cx="${X(c.cost)}" cy="${Y(c.time)}" r="${c.layer===0?6:4.5}" fill="${c.layer===0?'var(--brown)':'var(--ink)'}" fill-opacity="${c.layer===0?1:.45}" stroke="var(--panel)" stroke-width="1.5"><title>${esc(c.s.name)}: ${money(c.cost)}, ${Math.round(c.time)} min</title></circle>`).join('');
+ if(CARDS)CARDS.order.forEach((i,n)=>{const c=P.cand[i];h+=`<circle cx="${X(c.cost)}" cy="${Y(c.time)}" r="11" fill="var(--mag)" stroke="var(--panel)" stroke-width="2"/><text x="${X(c.cost)}" y="${Y(c.time)+4.5}" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:800">${n+1}</text>`});s.innerHTML=h}
+function drawLc(){const s=$('#lc'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:44,r:16,t:12,b:34},hs=S.hist,N=Math.max(10,hs.length?hs[hs.length-1].n:0);
+ const X=v=>m.l+v/N*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);let h='';[0,.25,.5,.75,1].forEach(v=>h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`);
+ const step=N<=10?1:N<=30?5:10;for(let v=0;v<=N;v+=step)h+=`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`;h+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">Choices made</text>`;
+ if(hs.length){h+=`<polygon points="${hs.map(p=>X(p.n)+','+Y(p.hi)).join(' ')} ${hs.slice().reverse().map(p=>X(p.n)+','+Y(p.lo)).join(' ')}" fill="var(--mag)" fill-opacity=".14"/>`;
+  if(S.truth)h+=`<polyline points="${hs.map(p=>X(p.n)+','+Y(p.t)).join(' ')}" fill="none" stroke="var(--brown)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  h+=`<polyline points="${hs.map(p=>X(p.n)+','+Y(p.m)).join(' ')}" fill="none" stroke="var(--mag)" stroke-width="2.5"/>`;const l=hs[hs.length-1];h+=`<circle cx="${X(l.n)}" cy="${Y(l.m)}" r="5" fill="var(--mag)"/><text x="${Math.min(X(l.n)+8,W-m.r-40)}" y="${Y(l.m)-10}">${Math.round(l.m*100)}%</text>`}s.innerHTML=h}
+function drawAll(){drawMap();drawSc();drawLc()}
+
+// ---- wiring
+function reset(){S=fresh($('#persona').value);record();$('#msg').textContent='';$('#play').hidden=S.persona==='you';run()}
+let playing=false;
+async function autoplay(n){if(playing)return;playing=true;$('#play').disabled=true;for(let i=0;i<n;i++){if(!CARDS){randomTrip();run();continue}choose(simPick());await new Promise(r=>setTimeout(r,650))}playing=false;$('#play').disabled=false}
+async function load(){const r=await fetch('data.json');const rd=r.body.getReader(),ch=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#load').textContent=`Loading station data… ${(got/1e6).toFixed(1)} MB`}
+ return JSON.parse(await new Blob(ch).text())}
+load().then(d=>{D=d;M=D.model;PREC=inv2(M.Sigma);
+ $('#wc').textContent=['low SoC','urgent','peak','weekend','top-up'].map((n,i)=>`${n} ${M.Wc[i][0]>=0?'+':''}${M.Wc[i][0].toFixed(2)}`).join(', ');
+ $('#origin').innerHTML=D.origins.map((o,i)=>`<option value="${i}">${esc(o.name)}</option>`).join('');$('#veh').innerHTML=D.vehicles.map(v=>`<option value="${esc(v.name)}">${esc(VEH[v.name]||v.name)}</option>`).join('');
+ writeForm({origin:0,veh:'ccs1',soc:0.25,hour:18,weekend:0,topup:1,urgent:0});
+ ['#origin','#veh','#soc','#hour'].forEach(id=>$(id).addEventListener('input',run));
+ ['#day','#mode','#urg'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setSeg(id,b.dataset.v);if(id==='#urg'&&b.dataset.v==='1')setSeg('#mode',1);run()}));
+ $('#cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b&&!b.disabled&&S.persona==='you')choose(+b.dataset.k)});
+ $('#persona').addEventListener('change',reset);$('#reset').addEventListener('click',reset);$('#rand').addEventListener('click',()=>{randomTrip();run()});$('#play').addEventListener('click',()=>autoplay(10));
+ $('#load').hidden=true;$('#app').hidden=false;S=fresh('you');record();run();
+ const ro=new ResizeObserver(drawAll);['#mapfig','#scfig','#lcfig'].forEach(id=>ro.observe($(id)));
+}).catch(err=>{$('#load').textContent='Could not load the station data: '+err.message});
+}
+</script>
+</body>
+</html>

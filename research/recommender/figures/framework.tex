@@ -1,0 +1,82 @@
+% Five-stage recommender framework (same content as the "framework" slide).
+% Build: pdflatex framework.tex   ->  framework.pdf (standalone, crop to figure)
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+\definecolor{ink}{HTML}{12202B}
+\definecolor{bodyc}{HTML}{42505C}
+\definecolor{lab}{HTML}{E6EBEE}
+\definecolor{edge}{HTML}{C9D2D8}
+\definecolor{blue}{HTML}{1E6FD9}
+\definecolor{bluebg}{HTML}{DCE8F8}
+
+\tikzset{
+  stage/.style={draw=edge, line width=0.8pt, rounded corners=3pt, fill=white,
+                minimum width=18.2cm, minimum height=1.45cm, inner sep=0pt},
+  head/.style={anchor=west, font=\small\bfseries, text=ink, align=left, text width=4.7cm},
+  body/.style={anchor=west, font=\small, text=bodyc, align=left, text width=12.9cm},
+  flow/.style={-{Stealth[length=6pt]}, line width=0.9pt, draw=bodyc},
+  loop/.style={-{Stealth[length=7pt]}, line width=1.2pt, draw=blue},
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=0.45cm]
+
+% ---- boxes -------------------------------------------------------------------------------
+\node[stage, fill=ink, draw=ink] (in) {};
+\node[stage, below=of in] (s1) {};
+\node[stage, below=of s1] (s2) {};
+\node[stage, below=of s2] (s3) {};
+\node[stage, below=of s3] (s4) {};
+\node[stage, below=of s4, draw=blue, line width=1.2pt] (s5) {};
+
+% label column backgrounds
+\foreach \n/\c in {s1/lab, s2/lab, s3/lab, s4/lab, s5/bluebg}{
+  \fill[\c, rounded corners=3pt] ($(\n.north west)+(0.03,-0.03)$) rectangle ($(\n.south west)+(5.0,0.03)$);
+}
+
+% ---- text --------------------------------------------------------------------------------
+\node[head, text=white] at ($(in.west)+(0.25,0)$) {\textcolor{blue!40}{Input}\\ Request \& context};
+\node[body, text=lab] at ($(in.west)+(5.2,0)$) {%
+  Vehicle: plug set, battery kWh $\cdot$ trip state: GPS, start SoC, time, weekday\\
+  Mode: quick top-up (DC) or park \& charge (AC + DC) $\cdot$ urgent toggle};
+
+\node[head] at ($(s1.west)+(0.25,0)$) {\textcolor{blue}{Stage 1}\\ Deterministic filtering};
+\node[body] at ($(s1.west)+(5.2,0)$) {%
+  Plug fits $\cdot$ reachable within 15\,km on the OSM road graph $\cdot$ DC only in top-up\\
+  Availability gate $P(\text{free})\ge 0.5 \;\rightarrow\; M \le 25$ candidate stations};
+
+\node[head] at ($(s2.west)+(0.25,0)$) {\textcolor{blue}{Stage 2}\\ Uncertainty enrichment};
+\node[body] at ($(s2.west)+(5.2,0)$) {%
+  $P(\text{free}\mid \text{station},\text{day type},\text{hour})$ from history; XGBoost forecast slots in\\
+  $\mathbf{x}_i = [\text{cost NT\$},\ \text{time min}]$, z-scored; time = drive + wait (+ charge)};
+
+\node[head] at ($(s3.west)+(0.25,0)$) {\textcolor{blue}{Stage 3}\\ Pareto MCDM \& card set};
+\node[body] at ($(s3.west)+(5.2,0)$) {%
+  Pareto front $\mathcal{P}\subseteq\{1..M\}$;\;
+  $U_i = s_u\,\operatorname{softmax}(\mathbf{z}_u + W\mathbf{c})^{\!\top}\mathbf{x}_i + \beta_{\text{slot}}$\\
+  $k=4$ cards: slot 1 $=\arg\max U$ (exploit); slots 2--4 = Thompson trade-offs};
+
+\node[head] at ($(s4.west)+(0.25,0)$) {\textcolor{blue}{Stage 4}\\ Selection \& explanation};
+\node[body] at ($(s4.west)+(5.2,0)$) {%
+  Template text read from the weights: ``Saves NT\$45, +6 min vs.\ top pick''\\
+  Log chosen $i^*$ vs.\ unchosen $S\setminus\{i^*\}$, with context $\mathbf{c}$ and card slot};
+
+\node[head] at ($(s5.west)+(0.25,0)$) {\textcolor{blue}{Stage 5 $\cdot$ online}\\ Bayesian MNL learner};
+\node[body] at ($(s5.west)+(5.2,0)$) {%
+  Cold start: empirical-Bayes prior $\theta_u=[\Delta z_u,\ \log s_u]\sim\mathcal{N}(0,\Sigma)$\\
+  Each choice: Laplace update $\mathcal{N}(\hat\theta_u, H_u^{-1})$ ($<$1\,ms) $\rightarrow$ Thompson sampling};
+
+% ---- arrows ------------------------------------------------------------------------------
+\foreach \a/\b in {in/s1, s1/s2, s2/s3, s3/s4, s4/s5}{
+  \draw[flow] ($(\a.south west)+(2.25,0)$) -- ($(\b.north west)+(2.25,0)$);
+}
+\draw[loop] (s5.east) -- ++(0.7,0) |- (s3.east)
+  node[pos=0.25, right, font=\small\bfseries, text=blue, align=left] {online\\feedback\\$\theta_u$};
+
+\node[anchor=north west, font=\footnotesize, text=bodyc] at ($(s5.south west)+(0,-0.15)$)
+  {$\mathbf{c}$ = [low SoC, urgent, peak hour, weekend, top-up];\quad $s_u$ = choice consistency (MNL scale).};
+
+\end{tikzpicture}
+\end{document}

@@ -72,8 +72,8 @@ def main():
             bool((out.query("split=='test' and model=='oracle'").set_index("n").hit1
                   >= out.query("split=='test' and model=='regularized'").set_index("n").hit1 - 0.01).all()),
         "slot effects recovered within 0.15": bool(np.abs(fit_beta - true_beta).max() < 0.15),
-        "context effects have the right sign (low_soc, urgent: time up vs cost)":
-            eff["low_soc"]["fit"] > 0 and eff["urgent"]["fit"] > 0,
+        "context effects have the right sign (low_soc, urgent, topup: time up vs cost)":
+            eff["low_soc"]["fit"] > 0 and eff["urgent"]["fit"] > 0 and eff["topup"]["fit"] > 0,
         "OOD is harder than test for population MNL (hit@1)":
             at("ood", "population", 0, "hit1") < at("test", "population", 0, "hit1"),
     }

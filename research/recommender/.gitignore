@@ -1,2 +1,15 @@
 # Regenerable: python -m src.run_build && python -m src.run_simulate
 data/
+
+# 11 MB per-step log; regenerable with python -m src.run_eval
+results/eval/closed_loop.csv
+
+# Demo data (1 MB, real station data + fitted model); regenerable with python -m src.export_demo
+demo/data.json
+
+# LaTeX build output; rebuild with: cd figures && pdflatex framework.tex
+figures/*.pdf
+figures/*.aux
+figures/*.log
+figures/*.out
+figures/*.synctex.gz
