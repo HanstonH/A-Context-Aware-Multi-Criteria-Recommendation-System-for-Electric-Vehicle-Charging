@@ -86,7 +86,8 @@ answer adds 1 transcription and 2 speech requests.
 
 ```bash
 python -m venv backend/.venv
-backend/.venv/Scripts/python -m pip install -r backend/requirements.txt pytest   # Windows path
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt   # Windows path
+backend/.venv/Scripts/python -m pip install pytest==9.2.0                 # separately: the lock is hash-checked
 cp backend/.env.example backend/.env    # then fill in GEMINI_API_KEY
 backend/.venv/Scripts/python -m backend  # http://localhost:8000 (Flask server; gunicorn is Linux-only)
 backend/.venv/Scripts/python -m pytest backend/tests -q
@@ -94,11 +95,27 @@ backend/.venv/Scripts/python -m pytest backend/tests -q
 
 To use it from the phone, set `EXPO_PUBLIC_API_URL=http://<PC LAN IP>:8000` in `app/.env`.
 
+## Dependencies
+
+- `requirements.in`: the packages the backend uses directly. Edit this one.
+- `requirements.txt`: every package (including indirect ones) at an exact version with hashes, generated from `requirements.in`. Docker and CI install only this, so every build gets the same code.
+
+After changing `requirements.in`, regenerate the lock:
+
+```bash
+pip install pip-tools
+pip-compile --generate-hashes --strip-extras --no-emit-index-url -o backend/requirements.txt backend/requirements.in
+```
+
+## Checks on GitHub
+
+`.github/workflows/backend-tests.yml` runs the tests on Python 3.13 (as in Docker) for every push and pull request that changes `backend/` or the station database. The tests are offline (road distances and Gemini are stubbed), so they need no keys.
+
 ## Deploy (Railway)
 
 From the repo root: `railway up --service backend --ci`.
 
-- **What gets uploaded:** `.railwayignore` limits the upload to `backend/` and `database/ev_charging.db`.
-- **Dockerfile path:** the service variable `RAILWAY_DOCKERFILE_PATH=backend/Dockerfile` points Railway at the Dockerfile.
+- **What gets uploaded:** `.railwayignore` limits the upload to `backend/`, `database/ev_charging.db` and `railway.json`.
+- **Settings in `railway.json`** (repo root): build with `backend/Dockerfile`, health check on `/api/health` (a deploy that doesn't answer within 60 s is not switched live), restart on crash up to 5 times. The older `RAILWAY_DOCKERFILE_PATH` variable is no longer needed.
 - **Variables:** set them with `railway variable set NAME --stdin --service backend`. The options are listed in `.env.example`.
 - **Accounts need a volume:** attach a volume to the `backend` service mounted at `/data`, then set `USERS_DB_PATH=/data/users.db` and `RAILWAY_RUN_UID=0` (the image runs as a non-root user and Railway mounts volumes as root, so without it the database can't be written). Without the volume, every redeploy deletes all accounts. Optionally set `SECRET_KEY` (any long random string); otherwise one is generated on the volume.
