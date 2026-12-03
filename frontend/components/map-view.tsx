@@ -315,7 +315,7 @@ function GoogleMapInner({
         station_name: stationTitle(station),
       }
     })
-    .filter((station): station is ChargingStation => station != null)
+    .filter((station): station is NonNullable<typeof station> => station != null)
     .sort((a, b) => Number(Boolean(a.isRecommended)) - Number(Boolean(b.isRecommended)))
   const flyTarget = flyToTarget ?? currentLocation
 
