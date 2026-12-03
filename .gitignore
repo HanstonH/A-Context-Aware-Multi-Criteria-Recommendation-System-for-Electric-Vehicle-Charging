@@ -67,3 +67,7 @@ desktop.ini
 research/presentations/
 # Paris Belib' Zenodo download (3.3 GB) and its parquet cache
 research/paris/data/
+
+# --- local tooling ----------------------------------------------------------
+# ACL backups written by the Claude Code sandbox repair tool — keep locally, never push
+.dsh-acl-recovery/

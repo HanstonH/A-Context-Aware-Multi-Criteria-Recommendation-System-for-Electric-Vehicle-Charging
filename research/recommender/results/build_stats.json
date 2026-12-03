@@ -1,0 +1,45 @@
+{
+ "requests": 31500,
+ "requests_with_set": 30943,
+ "dropped_share": 0.017682539682539633,
+ "dropped_by_vehicle": {
+  "ccs1": 0.019768664563617255,
+  "ccs2": 0.012674271229404344,
+  "tesla": 0.01764705882352946
+ },
+ "candidates_median": 25.0,
+ "candidates_p10_p90": [
+  17.0,
+  25.0
+ ],
+ "pareto_front_median": 5.0,
+ "pareto_front_p10_p90": [
+  2.0,
+  7.0
+ ],
+ "pareto_front_share_of_candidates": 0.22398985237116809,
+ "pareto_front_size_1_share": 0.022492970946579195,
+ "criteria_median": {
+  "road_km": 3.344,
+  "drive_min": 6.689,
+  "wait_min": 0.026,
+  "charge_min": 217.439,
+  "total_min": 226.797,
+  "cost_ntd": 289.03,
+  "p_free": 0.999
+ },
+ "norm": {
+  "cost_ntd": [
+   311.7236612532286,
+   163.2299443798389
+  ],
+  "total_min": [
+   220.8849171961887,
+   123.75542745391567
+  ],
+  "p_free": [
+   0.9446754992388827,
+   0.1490232530492256
+  ]
+ }
+}

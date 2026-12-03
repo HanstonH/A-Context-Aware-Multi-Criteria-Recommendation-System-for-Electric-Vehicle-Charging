@@ -1,0 +1,43 @@
+{
+ "users_by_split_type": {
+  "ood": {
+   "cost": 24,
+   "reliability": 90,
+   "time": 36
+  },
+  "test": {
+   "cost": 66,
+   "reliability": 31,
+   "time": 53
+  },
+  "train": {
+   "cost": 242,
+   "reliability": 153,
+   "time": 205
+  },
+  "val": {
+   "cost": 73,
+   "reliability": 33,
+   "time": 44
+  }
+ },
+ "sessions": 30943,
+ "cards_per_session": {
+  "2": 238,
+  "3": 202,
+  "4": 30503
+ },
+ "chosen_slot_share": {
+  "0": 0.321,
+  "1": 0.25,
+  "2": 0.217,
+  "3": 0.211
+ },
+ "outlier_share": 0.050286009759881074,
+ "scale_median_by_split": {
+  "ood": 2.86,
+  "test": 3.73,
+  "train": 3.98,
+  "val": 3.9
+ }
+}

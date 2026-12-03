@@ -1,0 +1,44 @@
+{
+ "lambda": 1.0,
+ "slot_beta_true": [
+  0.6,
+  0.2,
+  0.0,
+  0.0
+ ],
+ "slot_beta_fit": [
+  0.523,
+  0.162,
+  -0.016,
+  0.0
+ ],
+ "population_scale": 2.717168758789843,
+ "context_time_minus_cost": {
+  "low_soc": {
+   "true": 1.0,
+   "fit": 0.43230249201059934
+  },
+  "urgent": {
+   "true": 2.0,
+   "fit": 1.1761728365499127
+  },
+  "peak": {
+   "true": 0.0,
+   "fit": -0.07354345605050633
+  },
+  "weekend": {
+   "true": 0.0,
+   "fit": -0.03622189948734561
+  }
+ },
+ "checks": {
+  "oracle > population > fixed (test hit@1)": true,
+  "regularized improves with history (test hit@1 n=0 -> 25)": true,
+  "regularized w error falls with history (test w_l1 n=0 -> 25)": true,
+  "regularized beats population at n=25 (test hit@1)": true,
+  "oracle stays the ceiling (test hit@1, every n)": true,
+  "slot effects recovered within 0.15": true,
+  "context effects have the right sign (low_soc, urgent: time up vs cost)": true,
+  "OOD is harder than test for population MNL (hit@1)": true
+ }
+}
