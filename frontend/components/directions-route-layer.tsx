@@ -19,7 +19,8 @@ export function DirectionsRouteLayer({
   onRouteChange?: (summary: RouteSummary | null) => void
 }) {
   const map = useMap()
-  const mapsLib = useMapsLibrary("maps")
+  // DirectionsService / DirectionsRenderer live in the "routes" library, not "maps".
+  const mapsLib = useMapsLibrary("routes")
   const rendererRef = useRef<google.maps.DirectionsRenderer | null>(null)
   const onRouteChangeRef = useRef(onRouteChange)
   onRouteChangeRef.current = onRouteChange
