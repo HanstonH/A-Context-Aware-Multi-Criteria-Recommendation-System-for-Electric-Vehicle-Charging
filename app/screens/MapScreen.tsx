@@ -1741,26 +1741,12 @@ export default function MapScreen({ onLogout }: Props) {
           </>
         ) : (
           <>
-            <View style={styles.topBar}>
-              <Pressable style={styles.roundBtn} onPress={() => setDock("menu")}>
-                <Text style={styles.roundIcon}>☰</Text>
+            <View style={styles.mapSwitch}>
+              <Pressable style={styles.mapSwitchBtn} onPress={() => setSatellite(false)}>
+                <Text style={[styles.mapSwitchTxt, !satellite && styles.mapSwitchTxtOn]}>{t.mapView}</Text>
               </Pressable>
-              <View style={styles.mapSwitch}>
-                <Pressable
-                  style={[styles.mapSwitchBtn, !satellite && styles.mapSwitchOn]}
-                  onPress={() => setSatellite(false)}
-                >
-                  <Text style={[styles.mapSwitchTxt, !satellite && styles.mapSwitchTxtOn]}>{t.mapView}</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.mapSwitchBtn, satellite && styles.mapSwitchOn]}
-                  onPress={() => setSatellite(true)}
-                >
-                  <Text style={[styles.mapSwitchTxt, satellite && styles.mapSwitchTxtOn]}>{t.satView}</Text>
-                </Pressable>
-              </View>
-              <Pressable style={styles.roundBtn} onPress={() => setDock("filter")}>
-                <Text style={styles.roundIcon}>▾</Text>
+              <Pressable style={styles.mapSwitchBtn} onPress={() => setSatellite(true)}>
+                <Text style={[styles.mapSwitchTxt, satellite && styles.mapSwitchTxtOn]}>{t.satView}</Text>
               </Pressable>
             </View>
             {pickMode ? (
@@ -1769,18 +1755,17 @@ export default function MapScreen({ onLogout }: Props) {
               </Text>
             ) : null}
             <View style={styles.gpsChip} pointerEvents="none">
-              <Text style={styles.gpsChipTitle}>GPS</Text>
+              <Text style={styles.gpsChipTitle}>{t.gpsNow}</Text>
               <Text style={styles.gpsChipTxt}>
                 {coord.latitude.toFixed(5)}°N, {coord.longitude.toFixed(5)}°E
               </Text>
+              <Text style={styles.gpsChipNote}>{t.gpsFromPhone}</Text>
             </View>
-            <View style={[styles.webTools, exploreOpen && styles.webToolsUp]}>
-              <Pressable style={styles.toolBtn} onPress={openChat}>
-                <Text style={styles.toolTxt}>{t.chatFab}</Text>
-              </Pressable>
-            </View>
+            <Pressable style={[styles.aiFab, exploreOpen ? styles.aiFabUp : styles.aiFabCorner]} onPress={openChat}>
+              <Text style={styles.aiFabTxt}>✦</Text>
+            </Pressable>
             <Pressable
-              style={[styles.locateBtn, exploreOpen && styles.locateBtnUp]}
+              style={[styles.locateBtn, exploreOpen ? styles.locateBtnUp : styles.locateBtnCorner]}
               onPress={() => {
                 followLockRef.current = true;
                 centerOnMe(coordRef.current, ME_DELTA);
@@ -1791,47 +1776,112 @@ export default function MapScreen({ onLogout }: Props) {
             </Pressable>
             {exploreOpen ? (
               <View style={styles.exploreCard}>
-                <View style={styles.searchBox}>
-                  <TextInput
-                    style={styles.searchField}
-                    placeholder={t.searchMove}
-                    placeholderTextColor={ink.muted}
-                    value={query}
-                    onChangeText={setQuery}
-                    returnKeyType="search"
-                    onSubmitEditing={moveMapOnly}
-                  />
-                  <Pressable onPress={moveMapOnly}>
-                    <Text style={styles.searchIcon}>⌕</Text>
+                <View style={styles.brandRow}>
+                  <Pressable style={styles.brandMenu} onPress={() => setDock("menu")}>
+                    <Text style={styles.brandMenuTxt}>☰</Text>
                   </Pressable>
+                  <Text style={styles.brandPin}>●</Text>
+                  <Text style={styles.brandName}>MapExplore</Text>
+                  <View style={{ flex: 1 }} />
+                  <View style={styles.brandAvatar}>
+                    <Text style={styles.brandAvatarTxt}>ME</Text>
+                  </View>
                 </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  <Chip label={t.home} active={chip === "home"} onPress={() => onChip("home")} onLongPress={() => savePlace("home")} />
-                  <Chip label={t.work} active={chip === "work"} onPress={() => onChip("work")} onLongPress={() => savePlace("work")} />
-                  <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
-                  <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  scrollEnabled={menuScroll}
+                  showsVerticalScrollIndicator={false}
+                >
+                  <View style={styles.webSearch}>
+                    <Text style={styles.webSearchIcon}>⌕</Text>
+                    <TextInput
+                      style={styles.webSearchInput}
+                      placeholder={t.searchMove}
+                      placeholderTextColor="#9ca3af"
+                      value={query}
+                      onChangeText={setQuery}
+                      returnKeyType="search"
+                      onSubmitEditing={moveMapOnly}
+                    />
+                    {query ? (
+                      <Pressable
+                        onPress={() => {
+                          setQuery("");
+                          setSearchHits([]);
+                          setFocus(null);
+                        }}
+                        hitSlop={8}
+                      >
+                        <Text style={styles.webSearchX}>×</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <Text style={styles.searchNote}>{t.searchNote}</Text>
+                  <View style={styles.quickRow}>
+                    <Chip label={t.home} active={chip === "home"} onPress={() => onChip("home")} onLongPress={() => savePlace("home")} />
+                    <Chip label={t.work} active={chip === "work"} onPress={() => onChip("work")} onLongPress={() => savePlace("work")} />
+                    <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
+                    <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
+                  </View>
+                  <View style={styles.destRow}>
+                    <Text style={styles.destLabel}>{t.destSearch}</Text>
+                    <Pressable style={styles.outlineBtn} onPress={() => search()}>
+                      <Text style={styles.outlineBtnTxt}>{t.nearbyRec}</Text>
+                    </Pressable>
+                  </View>
+                  <View style={styles.cruiseCard}>
+                    <View style={styles.cruiseHead}>
+                      <View style={styles.cruiseIcon}>
+                        <Text style={styles.cruiseIconTxt}>⚡</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cruiseTitle}>{t.smartSearch}</Text>
+                        <Text style={styles.cruiseHint}>{t.smartHint}</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.fieldLabel}>{t.departTime}</Text>
+                    <View style={styles.timeField}>
+                      <Pressable style={styles.departStep} onPress={() => setDepartMin((m) => m - 15)}>
+                        <Text style={styles.departStepTxt}>−</Text>
+                      </Pressable>
+                      <Text style={styles.timeValue}>{clockLabel(departMin, lang)}</Text>
+                      <Pressable style={styles.departStep} onPress={() => setDepartMin((m) => m + 15)}>
+                        <Text style={styles.departStepTxt}>＋</Text>
+                      </Pressable>
+                    </View>
+                    <View style={styles.batteryHead}>
+                      <Text style={styles.fieldLabel}>{t.batteryLeft}</Text>
+                      <Text style={styles.batteryPct}>{battery}%</Text>
+                    </View>
+                    <BatterySlider
+                      value={battery}
+                      onChange={setBattery}
+                      onDragStart={() => setMenuScroll(false)}
+                      onDragEnd={() => setMenuScroll(true)}
+                    />
+                    <View style={styles.scaleRow}>
+                      <Text style={styles.scaleTxt}>0%</Text>
+                      <Text style={styles.scaleTxt}>{t.lowMark}</Text>
+                      <Text style={styles.scaleTxt}>100%</Text>
+                    </View>
+                    <View style={styles.quickRow}>
+                      <Chip label={t.filterGuns} active={minGuns >= 4} onPress={() => setMinGuns(minGuns >= 4 ? 0 : 4)} />
+                      <Chip label={t.filterRate} active={onlyRate} onPress={() => setOnlyRate((v) => !v)} />
+                      <Chip label={t.filterHighway} active={onlyHighway} onPress={() => setOnlyHighway((v) => !v)} />
+                    </View>
+                  </View>
                 </ScrollView>
-                <View style={styles.cruiseCard}>
-                  <Text style={styles.cruiseTitle}>{t.smartSearch}</Text>
-                  <Text style={styles.cruiseHint}>{t.smartHint}</Text>
-                  <Text style={styles.cruiseMeta}>
-                    {t.departTime} {clockLabel(departMin, lang)} · {battery}%
-                  </Text>
-                  <Pressable style={styles.cruiseGo} onPress={() => search()}>
-                    <Text style={styles.goText}>{t.startSearch}</Text>
-                  </Pressable>
-                </View>
               </View>
             ) : null}
             {!dock && !tripOpen && !chatOpen && !previewing ? (
               <View style={styles.tabBar}>
                 <Pressable style={styles.tabItem} onPress={() => { setTab("explore"); setDock(null); }}>
-                  <Text style={styles.tabIcon}>◎</Text>
-                  <Text style={styles.tabLabel}>{t.explore}</Text>
+                  <Text style={[styles.tabIcon, !exploreOpen && styles.tabOff]}>○</Text>
+                  <Text style={[styles.tabLabel, !exploreOpen && styles.tabOff]}>{t.explore}</Text>
                 </Pressable>
                 <Pressable style={styles.tabItem} onPress={() => setDock("log")}>
-                  <Text style={styles.tabIcon}>☰</Text>
-                  <Text style={styles.tabLabel}>{t.recent}</Text>
+                  <Text style={[styles.tabIcon, dock !== "log" && styles.tabOff]}>◷</Text>
+                  <Text style={[styles.tabLabel, dock !== "log" && styles.tabOff]}>{t.recent}</Text>
                 </Pressable>
                 <Pressable
                   style={styles.tabItem}
@@ -1847,16 +1897,12 @@ export default function MapScreen({ onLogout }: Props) {
                     setSuggests([]);
                   }}
                 >
-                  <Text style={styles.tabIcon}>➤</Text>
-                  <Text style={styles.tabLabel}>{t.navTab}</Text>
-                </Pressable>
-                <Pressable style={styles.tabItem} onPress={() => setDock("help")}>
-                  <Text style={styles.tabIcon}>i</Text>
-                  <Text style={styles.tabLabel}>{t.help}</Text>
+                  <Text style={[styles.tabIcon, !tripOpen && styles.tabOff]}>➤</Text>
+                  <Text style={[styles.tabLabel, !tripOpen && styles.tabOff]}>{t.navTab}</Text>
                 </Pressable>
                 <Pressable style={styles.tabItem} onPress={() => setTab("settings")}>
-                  <Text style={styles.tabIcon}>⚙</Text>
-                  <Text style={styles.tabLabel}>{t.settings}</Text>
+                  <Text style={[styles.tabIcon, styles.tabOff]}>⚙</Text>
+                  <Text style={[styles.tabLabel, styles.tabOff]}>{t.settings}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -1865,7 +1911,7 @@ export default function MapScreen({ onLogout }: Props) {
               mapHeading={mapHeading}
               lang={lang}
               onReset={resetNorth}
-              style={exploreOpen ? { left: 14, right: null, bottom: 430 } : undefined}
+              style={exploreOpen ? styles.compassOnMap : undefined}
             />
           </>
         )}
@@ -1893,10 +1939,11 @@ export default function MapScreen({ onLogout }: Props) {
         <View style={styles.previewBar}>
           <View style={styles.previewTop}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.etaMin}>{routeMeta ? routeMeta.min : t.previewTrip}</Text>
+              <Text style={styles.previewName} numberOfLines={1}>{dest.name || t.chargerDefault}</Text>
               <Text style={styles.previewSub} numberOfLines={2}>
-                {originText} → {dest.name || t.chargerDefault}
+                {routeMeta ? routeMeta.min : t.previewTrip}
                 {routeMeta ? ` · ${routeMeta.km} km` : ""}
+                {` · ${originText}`}
               </Text>
               {routeMeta ? (
                 <Text style={styles.previewSub}>{t.arriveBy(clockLabel(departMin + remainS / 60, lang))}</Text>
@@ -2332,7 +2379,10 @@ function CompassRose({
   const styles = useStyles();
   const upright = { transform: [{ rotate: `${mapHeading}deg` }] };
   return (
-    <Pressable style={[styles.compass, navigating && styles.compassNav, style]} onPress={onReset}>
+    <Pressable
+      style={[styles.compass, navigating ? styles.compassNav : style ?? styles.compassCorner]}
+      onPress={onReset}
+    >
       <View style={styles.compassTick} />
       <View style={[styles.compassDial, { transform: [{ rotate: `${-mapHeading}deg` }] }]}>
         <Text style={[styles.compassLetter, styles.compassN, upright]}>N</Text>
@@ -2505,29 +2555,32 @@ function makeStyles(dark: boolean) {
     left: 12,
     right: 12,
     bottom: 24,
-    backgroundColor: "#111827",
-    borderRadius: 22,
+    backgroundColor: p.sheet,
+    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: p.line,
     gap: 12,
   },
   previewTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  previewClose: { color: "#86efac", fontWeight: "700", fontSize: 13, paddingTop: 6 },
+  previewName: { color: p.text, fontSize: 16, fontWeight: "800" },
+  previewClose: { color: "#16a34a", fontWeight: "700", fontSize: 13, paddingTop: 6 },
   previewBack: {
     borderWidth: 1.5,
-    borderColor: "#86efac",
+    borderColor: "#16a34a",
     borderRadius: 20,
     paddingVertical: 10,
     alignItems: "center",
   },
-  previewBackTxt: { color: "#86efac", fontWeight: "700" },
+  previewBackTxt: { color: "#16a34a", fontWeight: "700" },
   previewGo: {
     backgroundColor: "#16a34a",
     borderRadius: 20,
     paddingVertical: 12,
     alignItems: "center",
   },
-  previewSub: { color: "#d1d5db", marginTop: 4 },
+  previewSub: { color: p.muted, marginTop: 4 },
   menuFab: {
     backgroundColor: "#16a34a",
     borderRadius: 22,
@@ -2597,10 +2650,12 @@ function makeStyles(dark: boolean) {
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: p.card,
+    borderRadius: 999,
+    backgroundColor: p.sheet,
+    borderWidth: 1,
+    borderColor: p.line,
   },
-  chipOn: { backgroundColor: "#16a34a" },
+  chipOn: { backgroundColor: "#16a34a", borderColor: "#16a34a" },
   panel: { paddingHorizontal: 16, paddingBottom: 8 },
   panelKicker: { color: "#16a34a", fontSize: 12, fontWeight: "700" },
   panelTitle: { fontWeight: "700", marginBottom: 4, color: p.text },
@@ -2870,18 +2925,19 @@ function makeStyles(dark: boolean) {
     fontWeight: "700",
   },
   compass: {
-    position: "absolute",
-    right: 14,
-    bottom: 168,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: p.sheet,
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
+    borderWidth: 1,
+    borderColor: p.line,
   },
-  compassNav: { right: 4, bottom: 112 },
+  compassCorner: { position: "absolute", left: 14, bottom: 168 },
+  compassOnMap: { position: "absolute", top: 118, left: 12 },
+  compassNav: { position: "absolute", right: 4, bottom: 112 },
   compassDial: { position: "absolute", width: 64, height: 64 },
   compassLetter: { position: "absolute", fontSize: 11, fontWeight: "800", color: p.textBody },
   compassN: { top: 4, left: 26, color: "#16a34a" },
@@ -2904,7 +2960,7 @@ function makeStyles(dark: boolean) {
   compassFace: { fontSize: 13, fontWeight: "800", color: p.text },
   gpsChip: {
     position: "absolute",
-    top: 108,
+    top: 54,
     right: 12,
     backgroundColor: p.sheet,
     borderRadius: 14,
@@ -2914,58 +2970,152 @@ function makeStyles(dark: boolean) {
     maxWidth: 210,
   },
   gpsChipTitle: { color: "#166534", fontSize: 12, fontWeight: "800" },
-  gpsChipTxt: { color: p.text, fontSize: 12, fontWeight: "700" },
+  gpsChipTxt: { color: p.text, fontSize: 13, fontWeight: "700" },
+  gpsChipNote: { color: p.muted, fontSize: 11, marginTop: 2 },
   mapSwitch: {
-    flex: 1,
+    position: "absolute",
+    top: 54,
+    left: 12,
     flexDirection: "row",
     backgroundColor: p.sheet,
-    borderRadius: 18,
-    padding: 3,
+    borderRadius: 20,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: p.line,
   },
-  mapSwitchBtn: { flex: 1, borderRadius: 15, paddingVertical: 8, alignItems: "center" },
-  mapSwitchOn: { backgroundColor: "#16a34a" },
-  mapSwitchTxt: { color: p.text, fontSize: 13, fontWeight: "700" },
-  mapSwitchTxtOn: { color: "#fff" },
+  mapSwitchBtn: { borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12, alignItems: "center" },
+  mapSwitchTxt: { color: p.muted, fontSize: 13, fontWeight: "700" },
+  mapSwitchTxtOn: { color: "#16a34a" },
   exploreCard: {
     position: "absolute",
-    left: 12,
-    right: 12,
-    bottom: 92,
+    left: 0,
+    right: 0,
+    bottom: 84,
+    maxHeight: "54%",
     backgroundColor: p.sheet,
-    borderRadius: 18,
-    paddingBottom: 10,
-    elevation: 4,
+    borderTopWidth: 1,
+    borderTopColor: p.line,
+    paddingBottom: 8,
   },
-  cruiseCard: {
-    marginHorizontal: 12,
-    backgroundColor: "#ecfdf5",
-    borderRadius: 14,
-    padding: 12,
-    gap: 4,
-  },
-  cruiseTitle: { color: "#166534", fontSize: 16, fontWeight: "800" },
-  cruiseHint: { color: "#166534", fontSize: 12, lineHeight: 18 },
-  cruiseMeta: { color: "#14532d", fontSize: 13, fontWeight: "700", marginTop: 4 },
-  cruiseGo: {
-    marginTop: 8,
-    backgroundColor: "#16a34a",
-    borderRadius: 12,
-    paddingVertical: 10,
+  brandRow: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
-  webTools: { position: "absolute", right: 12, bottom: 250, gap: 8, alignItems: "flex-end" },
-  webToolsUp: { bottom: 430 },
-  locateBtnUp: { bottom: 360 },
-  compassUp: { bottom: 430, left: 14, right: undefined },
-  toolBtn: {
+  brandMenu: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: p.line,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: p.sheet,
-    borderRadius: 16,
+  },
+  brandMenuTxt: { color: p.text, fontSize: 18, fontWeight: "700" },
+  brandPin: { color: "#16a34a", fontSize: 16 },
+  brandName: { color: p.text, fontSize: 18, fontWeight: "800" },
+  brandAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: "#16a34a",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#dcfce7",
+  },
+  brandAvatarTxt: { color: "#166534", fontSize: 12, fontWeight: "800" },
+  webSearch: {
+    marginHorizontal: 16,
+    marginTop: 4,
+    backgroundColor: "#111827",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  webSearchIcon: { color: "#9ca3af", fontSize: 18, fontWeight: "700" },
+  webSearchInput: { flex: 1, color: "#fff", fontSize: 15, paddingVertical: 10 },
+  webSearchX: { color: "#fff", fontSize: 22, fontWeight: "500" },
+  searchNote: { color: p.muted, fontSize: 11, marginHorizontal: 18, marginTop: 6 },
+  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
+  destRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  destLabel: { color: p.muted, fontSize: 13, fontWeight: "700" },
+  outlineBtn: {
+    borderWidth: 1.5,
+    borderColor: "#16a34a",
+    borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    elevation: 3,
   },
-  toolOn: { backgroundColor: "#dcfce7" },
-  toolTxt: { color: p.text, fontSize: 12, fontWeight: "800" },
+  outlineBtnTxt: { color: "#16a34a", fontSize: 13, fontWeight: "800" },
+  cruiseCard: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    backgroundColor: dark ? "#052e16" : "#ecfdf5",
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+  },
+  cruiseHead: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  cruiseIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#16a34a",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cruiseIconTxt: { color: "#fff", fontSize: 16 },
+  cruiseTitle: { color: dark ? "#86efac" : "#166534", fontSize: 16, fontWeight: "800" },
+  cruiseHint: { color: dark ? "#bbf7d0" : "#166534", fontSize: 12, lineHeight: 18 },
+  fieldLabel: { color: p.text, fontSize: 13, fontWeight: "700", marginTop: 4 },
+  timeField: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: p.sheet,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: p.line,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  timeValue: { color: p.text, fontSize: 16, fontWeight: "800" },
+  batteryHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  batteryPct: { color: "#16a34a", fontSize: 18, fontWeight: "800" },
+  scaleRow: { flexDirection: "row", justifyContent: "space-between" },
+  scaleTxt: { color: p.muted, fontSize: 11 },
+  aiFab: {
+    position: "absolute",
+    right: 16,
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: "#7c3aed",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+  },
+  aiFabCorner: { bottom: 168 },
+  aiFabUp: { top: 128 },
+  aiFabTxt: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  locateBtnCorner: { bottom: 108 },
+  locateBtnUp: { top: 188 },
   departRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
   departStep: {
     width: 36,
@@ -2979,16 +3129,15 @@ function makeStyles(dark: boolean) {
   locateBtn: {
     position: "absolute",
     right: 16,
-    bottom: 108,
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: p.sheet,
+    backgroundColor: "#16a34a",
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
   },
-  locateIcon: { color: "#16a34a", fontSize: 22, fontWeight: "700" },
+  locateIcon: { color: "#fff", fontSize: 22, fontWeight: "700" },
   tabBar: {
     position: "absolute",
     left: 0,
@@ -3005,6 +3154,7 @@ function makeStyles(dark: boolean) {
   tabItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
   tabIcon: { color: "#166534", fontSize: 18, fontWeight: "800" },
   tabLabel: { color: "#166534", fontSize: 11, fontWeight: "700" },
+  tabOff: { color: "#9ca3af" },
   drawerWrap: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row" },
   drawerBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.25)" },
   drawer: {
