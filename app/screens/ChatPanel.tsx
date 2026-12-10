@@ -10,13 +10,17 @@ import {
   View,
 } from "react-native";
 import {
+  briefStations,
   cityLabel,
+  rangeKm,
   replyTo,
   suggestionChips,
   welcomeText,
   type ChatHit,
   type ChatPlace,
 } from "../chatbot";
+import { askGemini } from "../gemini";
+import { nearbyAnswer, nearbyPlaces } from "../nearby";
 import { useI18n } from "../i18n";
 import { colors, useTheme } from "../theme";
 
@@ -82,14 +86,41 @@ export default function ChatPanel({
   const send = (raw: string) => {
     const text = raw.trim();
     if (!text) return;
-    const answer = replyTo(text, { lang, latitude, longitude, battery, dest });
     const stamp = Date.now();
+    const ctx = { lang, latitude, longitude, battery, dest };
     setMessages((prev) => [
       ...prev,
       { id: `${stamp}-u`, role: "user", text, hits: [] },
-      { id: `${stamp}-b`, role: "bot", text: answer.text, hits: answer.hits },
+      { id: `${stamp}-b`, role: "bot", text: t.thinking, hits: [] },
     ]);
     setDraft("");
+    const wantsPlaces = /餐廳|咖啡|商場|逛逛|restaurant|cafe|mall|shop/i.test(text);
+    void (async () => {
+      const places = wantsPlaces && dest ? await nearbyPlaces(dest.lat, dest.lng) : [];
+      const stations = briefStations(text, ctx);
+      const smart = await askGemini({
+        lang,
+        question: text,
+        battery,
+        rangeKm: rangeKm(battery),
+        dest,
+        stations,
+        places,
+      });
+      const answer =
+        smart ||
+        (wantsPlaces && dest
+          ? {
+              text: nearbyAnswer(lang, dest.name || (lang === "zh" ? "這個充電站" : "this charger"), places),
+              hits: [] as ChatHit[],
+            }
+          : replyTo(text, ctx));
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === `${stamp}-b` ? { ...msg, text: answer.text, hits: answer.hits } : msg
+        )
+      );
+    })();
   };
 
   return (

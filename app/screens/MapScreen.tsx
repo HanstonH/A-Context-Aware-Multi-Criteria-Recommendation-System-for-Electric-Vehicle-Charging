@@ -14,10 +14,12 @@ import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import * as Location from "expo-location";
 import * as Speech from "expo-speech";
 import stations from "../assets/stations.json";
+import stationFacts from "../assets/station-facts.json";
 import type { ChatHit } from "../chatbot";
 import { useI18n, type Lang } from "../i18n";
 import { colors, useTheme } from "../theme";
 import { voiceBand, voicePhrase } from "../voice";
+import { nearbyPlaces, type NearbyPlace } from "../nearby";
 import ChatPanel from "./ChatPanel";
 
 type Station = {
@@ -41,6 +43,14 @@ type NavStep = {
   cumEndM: number;
   location: Coord;
 };
+
+type StationFact = { points?: number; rate?: number; highway?: number };
+const FACTS = stationFacts as Record<string, StationFact>;
+const tripMemory: { id: string; name: string; at: number; km: string; min: string; estimate: number | null }[] = [];
+
+function stationFact(id: string): StationFact | undefined {
+  return FACTS[id];
+}
 
 const ALL = stations as Station[];
 const FALLBACK = { latitude: 25.033, longitude: 121.5654 };
@@ -245,6 +255,41 @@ type Suggest = {
   longitude: number;
 };
 
+function addressQueries(q: string) {
+  const tries = [q];
+  const shorter = q
+    .replace(/\d+\s*樓.*$/u, "")
+    .replace(/之\d+/u, "")
+    .replace(/\d+\s*號.*$/u, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (shorter.length >= 2 && shorter !== q) tries.push(shorter);
+  return tries;
+}
+
+async function lookupAddress(q: string): Promise<Suggest[]> {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=tw&q=${encodeURIComponent(q)}`,
+    {
+      headers: {
+        "Accept-Language": "zh-TW",
+        "User-Agent": "MapExplore/1.0 (student EV map)",
+      },
+    }
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (Array.isArray(data) ? data : []).map(
+    (p: { place_id?: number; name?: string; display_name: string; lat: string; lon: string }, i: number) => ({
+      id: `osm-${p.place_id ?? i}`,
+      label: p.name || p.display_name.split(",")[0],
+      sub: p.display_name,
+      latitude: Number(p.lat),
+      longitude: Number(p.lon),
+    })
+  );
+}
+
 async function searchTyped(q: string, from: Coord): Promise<Suggest[]> {
   const local = nationwideHits(q, from)
     .slice(0, 6)
@@ -256,21 +301,13 @@ async function searchTyped(q: string, from: Coord): Promise<Suggest[]> {
       longitude: s.lng,
     }));
   let remote: Suggest[] = [];
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=tw&q=${encodeURIComponent(q)}`,
-      { headers: { "Accept-Language": "zh-TW" } }
-    );
-    const data = await res.json();
-    remote = (Array.isArray(data) ? data : []).map((p: { place_id?: number; name?: string; display_name: string; lat: string; lon: string }, i: number) => ({
-      id: `osm-${p.place_id ?? i}`,
-      label: p.name || p.display_name.split(",")[0],
-      sub: p.display_name,
-      latitude: Number(p.lat),
-      longitude: Number(p.lon),
-    }));
-  } catch {
-    /* nominatim optional */
+  for (const query of addressQueries(q)) {
+    try {
+      remote = await lookupAddress(query);
+    } catch {
+      remote = [];
+    }
+    if (remote.length) break;
   }
   const seen = new Set(local.map((x) => x.label));
   return [...local, ...remote.filter((r) => !seen.has(r.label))].slice(0, 10);
@@ -404,6 +441,18 @@ function formatArrival(remainS: number, lang: Lang) {
   return `${h % 12 || 12}:${min} ${ap}`;
 }
 
+function clockLabel(totalMin: number, lang: Lang) {
+  const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const min = (wrapped % 60).toString().padStart(2, "0");
+  if (lang === "zh") {
+    const ap = h < 12 ? "上午" : "下午";
+    return `${ap}${h % 12 || 12}:${min}`;
+  }
+  const ap = h < 12 ? "AM" : "PM";
+  return `${h % 12 || 12}:${min} ${ap}`;
+}
+
 type Props = { onLogout: () => void };
 
 function useStyles() {
@@ -506,6 +555,11 @@ export default function MapScreen({ onLogout }: Props) {
   langRef.current = lang;
 
   const [coord, setCoord] = useState(FALLBACK);
+  const [satellite, setSatellite] = useState(false);
+  const [departMin, setDepartMin] = useState(() => {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  });
   const [heading, setHeading] = useState(0);
   const [gpsReady, setGpsReady] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -526,7 +580,15 @@ export default function MapScreen({ onLogout }: Props) {
   destRef.current = dest;
   const [status, setStatus] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dock, setDock] = useState<null | "search" | "filter" | "menu" | "help">(null);
+  const [dock, setDock] = useState<null | "search" | "filter" | "menu" | "help" | "log">(null);
+  const [onlyRate, setOnlyRate] = useState(false);
+  const [onlyHighway, setOnlyHighway] = useState(false);
+  const [minGuns, setMinGuns] = useState(0);
+  const [tripLog, setTripLog] = useState(() => tripMemory.slice());
+  const [spots, setSpots] = useState<NearbyPlace[]>([]);
+  const [spotPick, setSpotPick] = useState<NearbyPlace | null>(null);
+  const [spotsBusy, setSpotsBusy] = useState(false);
+  const spotReq = useRef(0);
   const [view, setView] = useState<MapRegion>({
     ...FALLBACK,
     latitudeDelta: 0.08,
@@ -555,6 +617,7 @@ export default function MapScreen({ onLogout }: Props) {
   const [originQuery, setOriginQuery] = useState("");
   const [destQuery, setDestQuery] = useState("");
   const [suggests, setSuggests] = useState<Suggest[]>([]);
+  const [addressBusy, setAddressBusy] = useState(false);
 
   const goTo = (latitude: number, longitude: number, delta = 0.08) => {
     mapRef.current?.animateToRegion({
@@ -913,15 +976,33 @@ export default function MapScreen({ onLogout }: Props) {
     const q = (activeField === "origin" ? originQuery : destQuery).trim();
     if (q.length < 2 || q === t.yourLocation || q === t.home || q === t.work) {
       setSuggests([]);
+      setAddressBusy(false);
       return;
     }
+    setAddressBusy(true);
     const handle = setTimeout(() => {
-      searchTyped(q, coordRef.current).then(setSuggests);
+      searchTyped(q, coordRef.current).then((list) => {
+        setSuggests(list);
+        setAddressBusy(false);
+      });
     }, 350);
     return () => clearTimeout(handle);
   }, [originQuery, destQuery, activeField, tripOpen, t.yourLocation, t.home, t.work]);
 
   const endNavigation = () => {
+    if (dest) {
+      const rate = stationFact(dest.id)?.rate;
+      tripMemory.unshift({
+        id: `${Date.now()}`,
+        name: dest.name || dest.id,
+        at: Date.now(),
+        km: routeMeta?.km ?? "",
+        min: routeMeta?.min ?? "",
+        estimate: rate == null ? null : Math.round(rate * 20),
+      });
+      if (tripMemory.length > 20) tripMemory.length = 20;
+      setTripLog(tripMemory.slice());
+    }
     navigatingRef.current = false;
     navCamLockRef.current = false;
     camHeadRef.current = 0;
@@ -952,6 +1033,10 @@ export default function MapScreen({ onLogout }: Props) {
     setRouteMeta(null);
     setSnapPos(null);
     if (closeMenu) setMenuOpen(false);
+    spotReq.current += 1;
+    setSpots([]);
+    setSpotPick(null);
+    setSpotsBusy(false);
     setStatus(t.stationUnlocked);
   };
 
@@ -983,6 +1068,12 @@ export default function MapScreen({ onLogout }: Props) {
     setChip(next);
     setPicked([]);
     if (next === "charger") {
+      if (!destRef.current) {
+        spotReq.current += 1;
+        setSpots([]);
+        setSpotPick(null);
+        setSpotsBusy(false);
+      }
       setStatus(t.nearbyChargers(shown.length, KM));
       return;
     }
@@ -1004,8 +1095,18 @@ export default function MapScreen({ onLogout }: Props) {
       }
       return;
     }
-    Alert.alert(t.foodTitle, t.foodBody);
-    setChip("charger");
+    const here = coordRef.current;
+    goTo(here.latitude, here.longitude, 0.02);
+    const req = ++spotReq.current;
+    setSpots([]);
+    setSpotPick(null);
+    setSpotsBusy(true);
+    setStatus(t.foodBody);
+    void nearbyPlaces(here.latitude, here.longitude).then((list) => {
+      if (spotReq.current !== req) return;
+      setSpots(list);
+      setSpotsBusy(false);
+    });
   };
 
   const applyRegion = (id: string) => {
@@ -1067,6 +1168,29 @@ export default function MapScreen({ onLogout }: Props) {
     setDock("search");
   };
 
+  const moveMapOnly = () => {
+    const q = query.trim();
+    if (!q) return;
+    const hits = nationwideHits(q, coord);
+    const preset = matchPreset(q);
+    if (!hits.length && !preset) {
+      Alert.alert(t.noStationTitle, t.noSearchHits);
+      return;
+    }
+    const center = preset
+      ? { latitude: preset.lat, longitude: preset.lng }
+      : { latitude: hits[0].lat, longitude: hits[0].lng };
+    setFocus(center);
+    setSearchHits(hits);
+    setDest(null);
+    setPreviewing(false);
+    setRouteLine([]);
+    setRouteMeta(null);
+    goTo(center.latitude, center.longitude, preset ? 0.2 : 0.06);
+    setStatus(t.mapMoved);
+    setDock(null);
+  };
+
   const savePlace = (kind: "home" | "work") => {
     const place = { label: kind, ...coord };
     if (kind === "home") setHome(place);
@@ -1091,6 +1215,15 @@ export default function MapScreen({ onLogout }: Props) {
     setTripOpen(false);
     setChatOpen(false);
     followLockRef.current = false;
+    const req = ++spotReq.current;
+    setSpots([]);
+    setSpotPick(null);
+    setSpotsBusy(true);
+    void nearbyPlaces(s.lat, s.lng).then((list) => {
+      if (spotReq.current !== req) return;
+      setSpots(list);
+      setSpotsBusy(false);
+    });
     void fetchAndApplyRoute(originCoord(), s, { preview: true });
   };
 
@@ -1102,8 +1235,8 @@ export default function MapScreen({ onLogout }: Props) {
     fetchAndApplyRoute(originCoord(), dest, { preview: true });
   };
 
-  const applySuggest = (item: Suggest) => {
-    if (activeField === "origin") {
+  const applySuggest = (item: Suggest, field: "origin" | "dest" = activeField) => {
+    if (field === "origin") {
       setOrigin({
         latitude: item.latitude,
         longitude: item.longitude,
@@ -1210,13 +1343,27 @@ export default function MapScreen({ onLogout }: Props) {
     const rangeKm = SAFETY * ((CAPACITY_KWH * 1000 * battery) / 100) / WH_PER_KM;
     const from = focus ?? coord;
     const preset = CITY_PRESETS.find((p) => p.id === regionId);
-    const pool = preset?.city ? ALL.filter((s) => s.city === preset.city) : ALL;
+    const narrowed = onlyHighway || onlyRate || minGuns > 0;
+    const base = onlyHighway || !preset?.city ? ALL : ALL.filter((s) => s.city === preset.city);
+    const pool = base.filter((s) => {
+      const fact = stationFact(s.id);
+      if (onlyRate && fact?.rate == null) return false;
+      if (onlyHighway && !fact?.highway) return false;
+      if (minGuns > 0 && (fact?.points ?? 0) < minGuns) return false;
+      return true;
+    });
+    if (pool.length === 0) {
+      setChoosing(false);
+      setShortlist([]);
+      Alert.alert(t.noMatchTitle, t.noMatchBody);
+      return;
+    }
     const ranked = pool
       .map((s) => ({
         s,
         d: haversineKm(from.latitude, from.longitude, s.lat, s.lng),
       }))
-      .filter((x) => x.d <= Math.min(rangeKm, 40))
+      .filter((x) => x.d <= (narrowed ? rangeKm : Math.min(rangeKm, 40)))
       .sort((a, b) => a.d - b.d)
       .slice(0, 5);
     setPicked([]);
@@ -1269,6 +1416,21 @@ export default function MapScreen({ onLogout }: Props) {
     setStatus(t.filterChoices(shortlist.length));
   };
 
+  const factLine = (s: Station) => {
+    const fact = stationFact(s.id);
+    if (!fact) return "";
+    const bits: string[] = [];
+    if (fact.points) bits.push(t.gunCount(fact.points));
+    if (fact.rate != null) bits.push(t.rateKwh(fact.rate));
+    if (fact.highway) bits.push(t.highwayStop);
+    return bits.join(" · ");
+  };
+  const fillLine = (s: Station) => {
+    const rate = stationFact(s.id)?.rate;
+    if (rate == null) return "";
+    return t.fillEstimate(Math.round(rate * 20));
+  };
+
   const curStep = navSteps[stepIndex];
   const nextStep = navSteps[stepIndex + 1];
   const curTitle = curStep
@@ -1300,6 +1462,9 @@ export default function MapScreen({ onLogout }: Props) {
     navigating && routeLine.length > 1 ? splitRoute(routeLine, snapPos || coord) : null;
   const originText = !origin || origin.kind === "gps" ? t.yourLocation : origin.label;
 
+  const exploreOpen =
+    !dock && !tripOpen && !chatOpen && !previewing && !menuOpen && !pickMode && !spotPick;
+
   if (tab === "settings") {
     return (
       <View style={styles.root}>
@@ -1326,7 +1491,7 @@ export default function MapScreen({ onLogout }: Props) {
           ref={mapRef}
           style={styles.map}
           provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
-          mapType={Platform.OS === "ios" ? "mutedStandard" : "standard"}
+          mapType={satellite ? "satellite" : Platform.OS === "ios" ? "mutedStandard" : "standard"}
           customMapStyle={
             Platform.OS === "android" ? (dark || navigating ? DARK_MAP : LIGHT_MAP) : undefined
           }
@@ -1417,6 +1582,25 @@ export default function MapScreen({ onLogout }: Props) {
               pinColor="green"
             />
           ) : null}
+          {!navigating && spots.map((place) => {
+            const on = spotPick?.id === place.id;
+            const color = place.kind === "restaurant" ? "#EF4444" : place.kind === "cafe" ? "#D97706" : "#3B82F6";
+            const glyph = place.kind === "restaurant" ? "🍴" : place.kind === "cafe" ? "☕" : "🛒";
+            return (
+              <Marker
+                key={place.id}
+                coordinate={{ latitude: place.lat, longitude: place.lng }}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={on ? 8 : 4}
+                tracksViewChanges
+                onPress={() => setSpotPick(place)}
+              >
+                <View style={[styles.poiDot, { backgroundColor: color }, on && styles.poiDotOn]}>
+                  <Text style={styles.poiGlyph}>{glyph}</Text>
+                </View>
+              </Marker>
+            );
+          })}
           {mapMarks.bubbles.map((c) => (
             <Marker
               key={`c-${c.id}`}
@@ -1450,7 +1634,7 @@ export default function MapScreen({ onLogout }: Props) {
                       : t.tapToSetDest
                 }
                 anchor={{ x: 0.5, y: 1 }}
-                tracksViewChanges={false}
+                tracksViewChanges={dest?.id === s.id}
                 onPress={() => {
                   if (pickMode === "origin") {
                     setOrigin({
@@ -1480,6 +1664,11 @@ export default function MapScreen({ onLogout }: Props) {
                 }}
               >
                 <View style={styles.pinWrap}>
+                  {dest?.id === s.id ? (
+                    <View style={styles.pinLabel}>
+                      <Text style={styles.pinLabelTxt} numberOfLines={1}>{s.name || s.id}</Text>
+                    </View>
+                  ) : null}
                   <View style={[styles.pinHead, highlight && styles.pinHeadOn]}>
                     <Text style={styles.pinBolt}>⚡</Text>
                   </View>
@@ -1556,10 +1745,20 @@ export default function MapScreen({ onLogout }: Props) {
               <Pressable style={styles.roundBtn} onPress={() => setDock("menu")}>
                 <Text style={styles.roundIcon}>☰</Text>
               </Pressable>
-              <View style={{ flex: 1 }} />
-              <Pressable style={styles.roundBtn} onPress={() => setDock("search")}>
-                <Text style={styles.roundIcon}>⌕</Text>
-              </Pressable>
+              <View style={styles.mapSwitch}>
+                <Pressable
+                  style={[styles.mapSwitchBtn, !satellite && styles.mapSwitchOn]}
+                  onPress={() => setSatellite(false)}
+                >
+                  <Text style={[styles.mapSwitchTxt, !satellite && styles.mapSwitchTxtOn]}>{t.mapView}</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.mapSwitchBtn, satellite && styles.mapSwitchOn]}
+                  onPress={() => setSatellite(true)}
+                >
+                  <Text style={[styles.mapSwitchTxt, satellite && styles.mapSwitchTxtOn]}>{t.satView}</Text>
+                </Pressable>
+              </View>
               <Pressable style={styles.roundBtn} onPress={() => setDock("filter")}>
                 <Text style={styles.roundIcon}>▾</Text>
               </Pressable>
@@ -1569,8 +1768,19 @@ export default function MapScreen({ onLogout }: Props) {
                 {pickMode === "origin" ? t.tapMapForStart : t.tapMapForDest}
               </Text>
             ) : null}
+            <View style={styles.gpsChip} pointerEvents="none">
+              <Text style={styles.gpsChipTitle}>GPS</Text>
+              <Text style={styles.gpsChipTxt}>
+                {coord.latitude.toFixed(5)}°N, {coord.longitude.toFixed(5)}°E
+              </Text>
+            </View>
+            <View style={[styles.webTools, exploreOpen && styles.webToolsUp]}>
+              <Pressable style={styles.toolBtn} onPress={openChat}>
+                <Text style={styles.toolTxt}>{t.chatFab}</Text>
+              </Pressable>
+            </View>
             <Pressable
-              style={styles.locateBtn}
+              style={[styles.locateBtn, exploreOpen && styles.locateBtnUp]}
               onPress={() => {
                 followLockRef.current = true;
                 centerOnMe(coordRef.current, ME_DELTA);
@@ -1579,25 +1789,105 @@ export default function MapScreen({ onLogout }: Props) {
             >
               <Text style={styles.locateIcon}>⌖</Text>
             </Pressable>
+            {exploreOpen ? (
+              <View style={styles.exploreCard}>
+                <View style={styles.searchBox}>
+                  <TextInput
+                    style={styles.searchField}
+                    placeholder={t.searchMove}
+                    placeholderTextColor={ink.muted}
+                    value={query}
+                    onChangeText={setQuery}
+                    returnKeyType="search"
+                    onSubmitEditing={moveMapOnly}
+                  />
+                  <Pressable onPress={moveMapOnly}>
+                    <Text style={styles.searchIcon}>⌕</Text>
+                  </Pressable>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                  <Chip label={t.home} active={chip === "home"} onPress={() => onChip("home")} onLongPress={() => savePlace("home")} />
+                  <Chip label={t.work} active={chip === "work"} onPress={() => onChip("work")} onLongPress={() => savePlace("work")} />
+                  <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
+                  <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
+                </ScrollView>
+                <View style={styles.cruiseCard}>
+                  <Text style={styles.cruiseTitle}>{t.smartSearch}</Text>
+                  <Text style={styles.cruiseHint}>{t.smartHint}</Text>
+                  <Text style={styles.cruiseMeta}>
+                    {t.departTime} {clockLabel(departMin, lang)} · {battery}%
+                  </Text>
+                  <Pressable style={styles.cruiseGo} onPress={() => search()}>
+                    <Text style={styles.goText}>{t.startSearch}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
             {!dock && !tripOpen && !chatOpen && !previewing ? (
               <View style={styles.tabBar}>
-                <Pressable style={styles.tabItem} onPress={() => setDock("search")}>
-                  <Text style={styles.tabIcon}>⚡</Text>
-                  <Text style={styles.tabLabel}>{t.findStations}</Text>
+                <Pressable style={styles.tabItem} onPress={() => { setTab("explore"); setDock(null); }}>
+                  <Text style={styles.tabIcon}>◎</Text>
+                  <Text style={styles.tabLabel}>{t.explore}</Text>
+                </Pressable>
+                <Pressable style={styles.tabItem} onPress={() => setDock("log")}>
+                  <Text style={styles.tabIcon}>☰</Text>
+                  <Text style={styles.tabLabel}>{t.recent}</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.tabItem}
+                  onPress={() => {
+                    setTab("explore");
+                    setDock(null);
+                    setMenuOpen(false);
+                    setTripOpen(true);
+                    setActiveField("origin");
+                    setOrigin({ ...coord, label: t.yourLocation, kind: "gps" });
+                    setOriginQuery(t.yourLocation);
+                    setDestQuery(dest?.name || "");
+                    setSuggests([]);
+                  }}
+                >
+                  <Text style={styles.tabIcon}>➤</Text>
+                  <Text style={styles.tabLabel}>{t.navTab}</Text>
                 </Pressable>
                 <Pressable style={styles.tabItem} onPress={() => setDock("help")}>
                   <Text style={styles.tabIcon}>i</Text>
                   <Text style={styles.tabLabel}>{t.help}</Text>
                 </Pressable>
+                <Pressable style={styles.tabItem} onPress={() => setTab("settings")}>
+                  <Text style={styles.tabIcon}>⚙</Text>
+                  <Text style={styles.tabLabel}>{t.settings}</Text>
+                </Pressable>
               </View>
             ) : null}
-            <CompassRose heading={heading} mapHeading={mapHeading} lang={lang} onReset={resetNorth} />
+            <CompassRose
+              heading={heading}
+              mapHeading={mapHeading}
+              lang={lang}
+              onReset={resetNorth}
+              style={exploreOpen ? { left: 14, right: null, bottom: 430 } : undefined}
+            />
           </>
         )}
         {navigating ? (
           <CompassRose heading={heading} mapHeading={mapHeading} lang={lang} navigating onReset={resetNorth} />
         ) : null}
       </View>
+
+      {!navigating && spotPick ? (
+        <View style={styles.placeCard}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.placeKind, { color: spotPick.kind === "restaurant" ? "#EF4444" : spotPick.kind === "cafe" ? "#D97706" : "#3B82F6" }]}>
+              {spotPick.kind === "restaurant" ? t.nearbyRestaurant : spotPick.kind === "cafe" ? t.nearbyCafe : t.nearbyMall}
+            </Text>
+            <Text style={styles.placeName} numberOfLines={1}>{spotPick.name}</Text>
+            <Text style={styles.placeMeta}>{spotPick.meters} {t.meterLabel}</Text>
+          </View>
+          <Pressable onPress={() => setSpotPick(null)} hitSlop={8}>
+            <Text style={styles.placeX}>×</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {!navigating && !menuOpen && !chatOpen && previewing && dest ? (
         <View style={styles.previewBar}>
@@ -1608,6 +1898,18 @@ export default function MapScreen({ onLogout }: Props) {
                 {originText} → {dest.name || t.chargerDefault}
                 {routeMeta ? ` · ${routeMeta.km} km` : ""}
               </Text>
+              {routeMeta ? (
+                <Text style={styles.previewSub}>{t.arriveBy(clockLabel(departMin + remainS / 60, lang))}</Text>
+              ) : null}
+              {factLine(dest) ? <Text style={styles.previewSub}>{factLine(dest)}</Text> : null}
+              {fillLine(dest) ? <Text style={styles.previewSub}>{fillLine(dest)}</Text> : null}
+              <Text style={styles.previewSub}>{spotsBusy ? t.nearbyLoading : t.nearbyTitle}</Text>
+              {!spotsBusy && spots.length === 0 ? (
+                <Text style={styles.previewSub}>{t.nearbyEmpty}</Text>
+              ) : null}
+              {!spotsBusy && spots.length > 0 ? (
+                <Text style={styles.previewSub}>{t.nearbyHint}</Text>
+              ) : null}
             </View>
             <Pressable onPress={() => unlockStation()} hitSlop={8}>
               <Text style={styles.previewClose}>{t.closePreview}</Text>
@@ -1671,6 +1973,8 @@ export default function MapScreen({ onLogout }: Props) {
               { label: t.home, onPress: () => onChip("home") },
               { label: t.work, onPress: () => onChip("work") },
               { label: t.charger, onPress: () => { onChip("charger"); setDock("search"); } },
+              { label: t.tripLog, onPress: () => { setMenuOpen(false); setDock("log"); } },
+              { label: t.help, onPress: () => { setMenuOpen(false); setDock("help"); } },
               { label: t.settingsLogout, onPress: () => setTab("settings") },
             ].map((row) => (
               <Pressable key={row.label} style={styles.menuRow} onPress={row.onPress}>
@@ -1682,14 +1986,14 @@ export default function MapScreen({ onLogout }: Props) {
         </View>
       ) : null}
 
-      {!navigating && !tripOpen && (dock === "search" || dock === "filter" || dock === "help") ? (
+      {!navigating && !tripOpen && (dock === "search" || dock === "filter" || dock === "help" || dock === "log") ? (
         <View style={styles.sheet}>
           <View style={styles.sheetHead}>
             <Pressable onPress={() => { setDock(null); setMenuOpen(false); }}>
               <Text style={styles.sheetX}>×</Text>
             </Pressable>
             <Text style={styles.sheetTitle}>
-              {dock === "search" ? t.searchGo : dock === "filter" ? t.filterTitle : t.help}
+              {dock === "search" ? t.searchGo : dock === "filter" ? t.filterTitle : dock === "log" ? t.tripLog : t.help}
             </Text>
             {dock === "filter" ? (
               <Pressable
@@ -1698,6 +2002,10 @@ export default function MapScreen({ onLogout }: Props) {
                   applyRegion("nearby");
                   setQuery("");
                   setSearchHits([]);
+                  setOnlyRate(false);
+                  setOnlyHighway(false);
+                  setMinGuns(0);
+                  setDepartMin(new Date().getHours() * 60 + new Date().getMinutes());
                 }}
               >
                 <Text style={styles.clearTxt}>{t.clearAll}</Text>
@@ -1748,7 +2056,9 @@ export default function MapScreen({ onLogout }: Props) {
                     <Text style={styles.bolt}>⚡</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.hitName} numberOfLines={1}>{s.name || s.id}</Text>
-                      <Text style={styles.hint}>{s.city || t.chargerDefault}</Text>
+                      <Text style={styles.hint}>
+                        {[s.city, factLine(s)].filter(Boolean).join(" · ") || t.chargerDefault}
+                      </Text>
                     </View>
                     <Text style={styles.kmTxt}>~{km < 10 ? km.toFixed(1) : km.toFixed(0)} km</Text>
                   </Pressable>
@@ -1759,6 +2069,32 @@ export default function MapScreen({ onLogout }: Props) {
                   <Text style={styles.goText}>{routing ? t.routingLong : t.navTo(dest.name || t.chargerDefault)}</Text>
                 </Pressable>
               ) : null}
+            </ScrollView>
+          ) : null}
+          {dock === "log" ? (
+            <ScrollView>
+              {tripLog.length === 0 ? <Text style={styles.sheetBody}>{t.tripEmpty}</Text> : null}
+              {tripLog.map((row) => (
+                <View key={row.id} style={styles.stationCard}>
+                  <Text style={styles.bolt}>⚡</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.hitName} numberOfLines={1}>{row.name}</Text>
+                    <Text style={styles.hint}>
+                      {new Date(row.at).toLocaleString(lang === "zh" ? "zh-TW" : "en-US", {
+                        month: "numeric",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      {row.km ? ` · ${row.km} km` : ""}
+                      {row.min ? ` · ${row.min}` : ""}
+                    </Text>
+                    {row.estimate != null ? (
+                      <Text style={styles.hint}>{t.fillEstimate(row.estimate)}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
             </ScrollView>
           ) : null}
           {dock === "filter" ? (
@@ -1772,6 +2108,16 @@ export default function MapScreen({ onLogout }: Props) {
                   onDragStart={() => setMenuScroll(false)}
                   onDragEnd={() => setMenuScroll(true)}
                 />
+                <Text style={styles.sectionTitle}>{t.departTime}</Text>
+                <View style={styles.departRow}>
+                  <Pressable style={styles.departStep} onPress={() => setDepartMin((m) => m - 15)}>
+                    <Text style={styles.departStepTxt}>−</Text>
+                  </Pressable>
+                  <Text style={styles.battery}>{clockLabel(departMin, lang)}</Text>
+                  <Pressable style={styles.departStep} onPress={() => setDepartMin((m) => m + 15)}>
+                    <Text style={styles.departStepTxt}>＋</Text>
+                  </Pressable>
+                </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
                   {CITY_PRESETS.map((p) => (
                     <Chip
@@ -1786,6 +2132,12 @@ export default function MapScreen({ onLogout }: Props) {
                   <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
                   <Chip label={t.home} active={chip === "home"} onPress={() => onChip("home")} />
                   <Chip label={t.work} active={chip === "work"} onPress={() => onChip("work")} />
+                  <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
+                </View>
+                <View style={[styles.langRow, { flexWrap: "wrap" }]}>
+                  <Chip label={t.filterGuns} active={minGuns >= 4} onPress={() => setMinGuns(minGuns >= 4 ? 0 : 4)} />
+                  <Chip label={t.filterRate} active={onlyRate} onPress={() => setOnlyRate((v) => !v)} />
+                  <Chip label={t.filterHighway} active={onlyHighway} onPress={() => setOnlyHighway((v) => !v)} />
                 </View>
               </View>
               <Pressable
@@ -1813,6 +2165,21 @@ export default function MapScreen({ onLogout }: Props) {
               onChangeText={(txt) => {
                 setOriginQuery(txt);
                 setActiveField("origin");
+              }}
+              returnKeyType="search"
+              onSubmitEditing={() => {
+                const typed = originQuery.trim();
+                if (typed.length < 2 || typed === t.yourLocation) return;
+                const ready = suggests[0];
+                if (ready) {
+                  applySuggest(ready, "origin");
+                  return;
+                }
+                void searchTyped(typed, coordRef.current).then((list) => {
+                  setSuggests(list);
+                  if (list[0]) applySuggest(list[0], "origin");
+                  else Alert.alert(t.addressMissTitle, t.addressMissBody);
+                });
               }}
             />
             <View style={styles.tripDivider} />
@@ -1886,6 +2253,14 @@ export default function MapScreen({ onLogout }: Props) {
               ) : null}
             </View>
           ) : null}
+          {addressBusy ? <Text style={styles.addressNote}>{t.addressSearching}</Text> : null}
+          {!addressBusy && suggests.length === 0 && (() => {
+            const typed = (activeField === "origin" ? originQuery : destQuery).trim();
+            const preset = typed === t.yourLocation || typed === t.home || typed === t.work;
+            return typed.length >= 2 && !preset;
+          })() ? (
+            <Text style={styles.addressNote}>{t.addressMissBody}</Text>
+          ) : null}
           {suggests.length ? (
             <ScrollView style={styles.suggestScroll} keyboardShouldPersistTaps="handled">
               {suggests.map((item) => (
@@ -1945,17 +2320,19 @@ function CompassRose({
   lang,
   navigating = false,
   onReset,
+  style,
 }: {
   heading: number;
   mapHeading: number;
   lang: Lang;
   navigating?: boolean;
   onReset: () => void;
+  style?: object;
 }) {
   const styles = useStyles();
   const upright = { transform: [{ rotate: `${mapHeading}deg` }] };
   return (
-    <Pressable style={[styles.compass, navigating && styles.compassNav]} onPress={onReset}>
+    <Pressable style={[styles.compass, navigating && styles.compassNav, style]} onPress={onReset}>
       <View style={styles.compassTick} />
       <View style={[styles.compassDial, { transform: [{ rotate: `${-mapHeading}deg` }] }]}>
         <Text style={[styles.compassLetter, styles.compassN, upright]}>N</Text>
@@ -2098,6 +2475,15 @@ function makeStyles(dark: boolean) {
     borderRadius: 14,
     marginTop: 8,
     maxHeight: 220,
+  },
+  addressNote: {
+    marginTop: 8,
+    backgroundColor: p.sheet,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: p.muted,
+    fontSize: 13,
   },
   tripRow: {
     marginHorizontal: 16,
@@ -2391,6 +2777,43 @@ function makeStyles(dark: boolean) {
   clusterLg: { width: 56, height: 56, borderRadius: 28 },
   clusterNum: { color: "#fff", fontWeight: "800", fontSize: 16 },
   pinWrap: { alignItems: "center" },
+  pinLabel: {
+    maxWidth: 168,
+    backgroundColor: "#111827",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginBottom: 4,
+  },
+  pinLabelTxt: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  poiDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  poiDotOn: { width: 44, height: 44, borderRadius: 22 },
+  poiGlyph: { fontSize: 16 },
+  placeCard: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 250,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  placeKind: { fontSize: 11, fontWeight: "800" },
+  placeName: { color: "#111827", fontSize: 16, fontWeight: "700", marginTop: 2 },
+  placeMeta: { color: "#6b7280", fontSize: 12, marginTop: 2 },
+  placeX: { color: "#6b7280", fontSize: 22, fontWeight: "700" },
   pinHead: {
     width: 28,
     height: 28,
@@ -2479,6 +2902,80 @@ function makeStyles(dark: boolean) {
     zIndex: 2,
   },
   compassFace: { fontSize: 13, fontWeight: "800", color: p.text },
+  gpsChip: {
+    position: "absolute",
+    top: 108,
+    right: 12,
+    backgroundColor: p.sheet,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    elevation: 3,
+    maxWidth: 210,
+  },
+  gpsChipTitle: { color: "#166534", fontSize: 12, fontWeight: "800" },
+  gpsChipTxt: { color: p.text, fontSize: 12, fontWeight: "700" },
+  mapSwitch: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: p.sheet,
+    borderRadius: 18,
+    padding: 3,
+  },
+  mapSwitchBtn: { flex: 1, borderRadius: 15, paddingVertical: 8, alignItems: "center" },
+  mapSwitchOn: { backgroundColor: "#16a34a" },
+  mapSwitchTxt: { color: p.text, fontSize: 13, fontWeight: "700" },
+  mapSwitchTxtOn: { color: "#fff" },
+  exploreCard: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 92,
+    backgroundColor: p.sheet,
+    borderRadius: 18,
+    paddingBottom: 10,
+    elevation: 4,
+  },
+  cruiseCard: {
+    marginHorizontal: 12,
+    backgroundColor: "#ecfdf5",
+    borderRadius: 14,
+    padding: 12,
+    gap: 4,
+  },
+  cruiseTitle: { color: "#166534", fontSize: 16, fontWeight: "800" },
+  cruiseHint: { color: "#166534", fontSize: 12, lineHeight: 18 },
+  cruiseMeta: { color: "#14532d", fontSize: 13, fontWeight: "700", marginTop: 4 },
+  cruiseGo: {
+    marginTop: 8,
+    backgroundColor: "#16a34a",
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  webTools: { position: "absolute", right: 12, bottom: 250, gap: 8, alignItems: "flex-end" },
+  webToolsUp: { bottom: 430 },
+  locateBtnUp: { bottom: 360 },
+  compassUp: { bottom: 430, left: 14, right: undefined },
+  toolBtn: {
+    backgroundColor: p.sheet,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    elevation: 3,
+  },
+  toolOn: { backgroundColor: "#dcfce7" },
+  toolTxt: { color: p.text, fontSize: 12, fontWeight: "800" },
+  departRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
+  departStep: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: p.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  departStepTxt: { color: p.text, fontSize: 20, fontWeight: "700" },
   locateBtn: {
     position: "absolute",
     right: 16,

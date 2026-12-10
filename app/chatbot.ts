@@ -248,14 +248,14 @@ function regionText(lang: Lang) {
 
 function helpText(lang: Lang) {
   return lang === "zh"
-    ? "我可以查全台充電站。你可以問附近、某個縣市（例如台北、高雄）、站名，或說「以電量推薦」。點結果就能設成目的地或開始導航。"
-    : "I can look up chargers across Taiwan. Ask for nearby stations, a city such as Taipei or Kaohsiung, a station name, or say “recommend by battery”. Tap a result to set it as the destination or start navigation.";
+    ? "可以像平常說話一樣問充電站、電量，或這站附近能逛什麼。我會依手上的站點資料回答，點結果就能設成目的地或開始導航。"
+    : "Ask in a normal sentence about chargers, battery, or what is around the selected station. I answer from the station data we have. Tap a result to set the destination or start navigation.";
 }
 
 export function welcomeText(lang: Lang) {
   return lang === "zh"
-    ? "你好，我是充電站助理。可以直接問附近、縣市、站名，或依目前電量推薦。"
-    : "Hi, I can look up chargers. Ask about nearby stations, a city, a station name, or a recommendation from your battery.";
+    ? "嗨！我是你的充電樁小幫手。可以問附近的站、以電量規劃路線，或選好站之後問附近能逛什麼。"
+    : "Hi, I am your charging helper. Ask about nearby stations, plan from your battery, or ask what is around a station you picked.";
 }
 
 export function suggestionChips(lang: Lang) {
@@ -308,6 +308,38 @@ function whyText(ctx: Ctx) {
     return `目前選的是${name}${where ? `（${where}）` : ""}，離你 ${fmtKm(km)} 公里。以電量 ${ctx.battery}% 估計續航約 ${Math.round(range)} 公里，這站${within ? "在續航內" : "超出目前續航"}。它排在前面，主要是因為距離比較近。`;
   }
   return `${name}${where ? ` (${where})` : ""} is ${fmtKm(km)} km away. With ${ctx.battery}% battery the range is about ${Math.round(range)} km, so this station is ${within ? "within range" : "beyond the current range"}. It ranks higher mainly because it is closer.`;
+}
+
+export function briefStations(question: string, ctx: Ctx): ChatHit[] {
+  const city = matchCity(question);
+  const named = searchNames(
+    stripGeneric(question),
+    ctx.latitude,
+    ctx.longitude,
+    city?.city.city || null
+  );
+  const near = allHits(ctx.latitude, ctx.longitude, city?.city.city || null).slice(0, 8);
+  const merged = [...named.slice(0, 5), ...near];
+  if (ctx.dest) {
+    merged.unshift({
+      id: ctx.dest.id,
+      name: ctx.dest.name,
+      lat: ctx.dest.lat,
+      lng: ctx.dest.lng,
+      city: ctx.dest.city,
+      source: ctx.dest.source,
+      km: haversineKm(ctx.latitude, ctx.longitude, ctx.dest.lat, ctx.dest.lng),
+    });
+  }
+  const seen = new Set<string>();
+  const out: ChatHit[] = [];
+  for (const hit of merged) {
+    if (seen.has(hit.id)) continue;
+    seen.add(hit.id);
+    out.push(hit);
+    if (out.length >= 12) break;
+  }
+  return out;
 }
 
 export function replyTo(raw: string, ctx: Ctx): ChatReply {
