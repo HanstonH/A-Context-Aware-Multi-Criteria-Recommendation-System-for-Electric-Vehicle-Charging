@@ -5,17 +5,22 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import * as Location from "expo-location";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Speech from "expo-speech";
 import stations from "../assets/stations.json";
+import stationFacts from "../assets/station-facts.json";
 import * as api from "../api";
 import { cityLabel, type ChatHit } from "../chatbot";
 import { useI18n, type Lang } from "../i18n";
+import { colors, useTheme } from "../theme";
+import { voiceBand, voicePhrase } from "../navVoice";
+import { nearbyPlaces, type NearbyPlace } from "../nearby";
 import ChatPanel, { type VoiceState } from "./ChatPanel";
 
 type Station = {
@@ -40,9 +45,18 @@ type NavStep = {
   location: Coord;
 };
 
+type StationFact = { points?: number; rate?: number; highway?: number };
+const FACTS = stationFacts as Record<string, StationFact>;
+const tripMemory: { id: string; name: string; at: number; km: string; min: string; estimate: number | null }[] = [];
+
+function stationFact(id: string): StationFact | undefined {
+  return FACTS[id];
+}
+
 const ALL = stations as Station[];
 const FALLBACK = { latitude: 25.033, longitude: 121.5654 };
 const KM = 10;
+const ME_DELTA = 0.012;
 const MAX_PINS = 40;
 const CITY_PRESETS: { id: string; city: string | null; lat: number; lng: number; keys: string[] }[] = [
   { id: "nearby", city: null, lat: 0, lng: 0, keys: [] },
@@ -72,6 +86,25 @@ const WH_PER_KM = 180;
 const CAPACITY_KWH = 60;
 const SAFETY = 0.85;
 
+const LIGHT_MAP = [
+  { elementType: "geometry", stylers: [{ color: "#f3f1ea" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#5c6b73" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#f3f1ea" }] },
+  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#d9d4c8" }] },
+  { featureType: "landscape.natural", elementType: "geometry", stylers: [{ color: "#e4f0df" }] },
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
+  { featureType: "poi.park", stylers: [{ visibility: "on" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#c9e4c0" }] },
+  { featureType: "poi.park", elementType: "labels", stylers: [{ visibility: "off" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#e6e1d4" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#f6e7c4" }] },
+  { featureType: "road.highway", elementType: "geometry.stroke", stylers: [{ color: "#e6d6ad" }] },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#c5def2" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#6d90aa" }] },
+];
+
 const DARK_MAP = [
   { elementType: "geometry", stylers: [{ color: "#1b2838" }] },
   { elementType: "labels.text.fill", stylers: [{ color: "#8aa4b8" }] },
@@ -95,6 +128,15 @@ function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number) {
       Math.cos((bLat * Math.PI) / 180) *
       Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+}
+
+function moveByMeters(pos: Coord, bearing: number, meters: number): Coord {
+  const rad = (bearing * Math.PI) / 180;
+  const latRad = (pos.latitude * Math.PI) / 180;
+  return {
+    latitude: pos.latitude + (meters * Math.cos(rad)) / 111320,
+    longitude: pos.longitude + (meters * Math.sin(rad)) / (111320 * Math.cos(latRad) || 1),
+  };
 }
 
 function bearingDeg(from: Coord, to: Coord) {
@@ -225,6 +267,41 @@ type Suggest = {
   longitude: number;
 };
 
+function addressQueries(q: string) {
+  const tries = [q];
+  const shorter = q
+    .replace(/\d+\s*樓.*$/u, "")
+    .replace(/之\d+/u, "")
+    .replace(/\d+\s*號.*$/u, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (shorter.length >= 2 && shorter !== q) tries.push(shorter);
+  return tries;
+}
+
+async function lookupAddress(q: string): Promise<Suggest[]> {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=tw&q=${encodeURIComponent(q)}`,
+    {
+      headers: {
+        "Accept-Language": "zh-TW",
+        "User-Agent": "MapExplore/1.0 (student EV map)",
+      },
+    }
+  );
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (Array.isArray(data) ? data : []).map(
+    (p: { place_id?: number; name?: string; display_name: string; lat: string; lon: string }, i: number) => ({
+      id: `osm-${p.place_id ?? i}`,
+      label: p.name || p.display_name.split(",")[0],
+      sub: p.display_name,
+      latitude: Number(p.lat),
+      longitude: Number(p.lon),
+    })
+  );
+}
+
 async function searchTyped(q: string, from: Coord): Promise<Suggest[]> {
   const local = nationwideHits(q, from)
     .slice(0, 6)
@@ -236,21 +313,13 @@ async function searchTyped(q: string, from: Coord): Promise<Suggest[]> {
       longitude: s.lng,
     }));
   let remote: Suggest[] = [];
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=tw&q=${encodeURIComponent(q)}`,
-      { headers: { "Accept-Language": "zh-TW" } }
-    );
-    const data = await res.json();
-    remote = (Array.isArray(data) ? data : []).map((p: { place_id?: number; name?: string; display_name: string; lat: string; lon: string }, i: number) => ({
-      id: `osm-${p.place_id ?? i}`,
-      label: p.name || p.display_name.split(",")[0],
-      sub: p.display_name,
-      latitude: Number(p.lat),
-      longitude: Number(p.lon),
-    }));
-  } catch {
-    /* nominatim optional */
+  for (const query of addressQueries(q)) {
+    try {
+      remote = await lookupAddress(query);
+    } catch {
+      remote = [];
+    }
+    if (remote.length) break;
   }
   const seen = new Set(local.map((x) => x.label));
   return [...local, ...remote.filter((r) => !seen.has(r.label))].slice(0, 10);
@@ -262,6 +331,46 @@ function nearbyStations(lat: number, lng: number, km = KM): Station[] {
     .sort((a, b) => a.d - b.d)
     .slice(0, MAX_PINS)
     .map((x) => x.s);
+}
+
+type MapRegion = Coord & { latitudeDelta: number; longitudeDelta: number };
+type Cluster = { id: string; lat: number; lng: number; count: number };
+
+function stationsInView(list: Station[], view: MapRegion) {
+  const latHalf = (view.latitudeDelta / 2) * 1.2;
+  const lngHalf = (view.longitudeDelta / 2) * 1.2;
+  return list.filter(
+    (s) => Math.abs(s.lat - view.latitude) <= latHalf && Math.abs(s.lng - view.longitude) <= lngHalf
+  );
+}
+
+function clusterStations(list: Station[], latDelta: number): { bubbles: Cluster[]; pins: Station[] } {
+  const close = latDelta < 0.1;
+  if (close && list.length <= 70) return { bubbles: [], pins: list };
+  const cell = Math.max(latDelta / (close ? 7 : 5.2), close ? 0.02 : 0.03);
+  const buckets = new Map<string, Station[]>();
+  for (const s of list) {
+    const key = `${Math.floor(s.lng / cell)}:${Math.floor(s.lat / cell)}`;
+    const group = buckets.get(key);
+    if (group) group.push(s);
+    else buckets.set(key, [s]);
+  }
+  const bubbles: Cluster[] = [];
+  const pins: Station[] = [];
+  for (const [id, group] of buckets) {
+    if (group.length === 1) {
+      pins.push(group[0]);
+      continue;
+    }
+    let lat = 0;
+    let lng = 0;
+    for (const s of group) {
+      lat += s.lat;
+      lng += s.lng;
+    }
+    bubbles.push({ id, lat: lat / group.length, lng: lng / group.length, count: group.length });
+  }
+  return { bubbles, pins };
 }
 
 function maneuverArrow(type: string, modifier: string) {
@@ -306,6 +415,32 @@ function maneuverTitle(
   return name;
 }
 
+function zhCount(n: number) {
+  const digit = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+  if (n < 10) return digit[n];
+  if (n === 10) return "十";
+  if (n < 20) return `十${digit[n % 10]}`;
+  if (n < 100) {
+    const tens = Math.floor(n / 10);
+    const ones = n % 10;
+    return `${digit[tens]}十${ones ? digit[ones] : ""}`;
+  }
+  return String(n);
+}
+
+function formatDriveTime(totalMin: number, lang: Lang) {
+  const mins = Math.max(1, Math.round(totalMin));
+  if (mins < 60) return lang === "zh" ? `${mins}分鐘` : `${mins} min`;
+  const hours = Math.floor(mins / 60);
+  const rest = mins % 60;
+  if (lang === "zh") {
+    const hourText = hours === 1 ? "一個小時" : `${zhCount(hours)}個小時`;
+    return rest === 0 ? hourText : `${hourText}${zhCount(rest)}分鐘`;
+  }
+  const hourText = hours === 1 ? "1 hour" : `${hours} hours`;
+  return rest === 0 ? hourText : `${hourText} ${rest} min`;
+}
+
 function formatArrival(remainS: number, lang: Lang) {
   const d = new Date(Date.now() + remainS * 1000);
   const h = d.getHours();
@@ -318,7 +453,41 @@ function formatArrival(remainS: number, lang: Lang) {
   return `${h % 12 || 12}:${min} ${ap}`;
 }
 
+function clockLabel(totalMin: number, lang: Lang) {
+  const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const min = (wrapped % 60).toString().padStart(2, "0");
+  if (lang === "zh") {
+    const ap = h < 12 ? "上午" : "下午";
+    return `${ap}${h % 12 || 12}:${min}`;
+  }
+  const ap = h < 12 ? "AM" : "PM";
+  return `${h % 12 || 12}:${min} ${ap}`;
+}
+
 type Props = { onLogout: () => void };
+
+function useStyles() {
+  const { dark } = useTheme();
+  return useMemo(() => makeStyles(dark), [dark]);
+}
+
+function DarkModeRow({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
+  const { dark, setDark } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={[compact ? styles.langRow : styles.menuRow, compact && { justifyContent: "space-between" }]}>
+      <Text style={compact ? styles.darkLabel : styles.menuRowTxt}>{t.darkMode}</Text>
+      <Switch
+        value={dark}
+        onValueChange={setDark}
+        trackColor={{ false: "#9ca3af", true: "#16a34a" }}
+        thumbColor="#ffffff"
+      />
+    </View>
+  );
+}
 
 function BatterySlider({
   value,
@@ -331,6 +500,7 @@ function BatterySlider({
   onDragStart?: () => void;
   onDragEnd?: () => void;
 }) {
+  const styles = useStyles();
   const widthRef = useRef(1);
 
   const setFromX = (x: number) => {
@@ -365,7 +535,9 @@ function BatterySlider({
 
 export default function MapScreen({ onLogout }: Props) {
   const { t, lang, setLang } = useI18n();
-  const insets = useSafeAreaInsets();
+  const { dark } = useTheme();
+  const styles = useStyles();
+  const ink = colors(dark);
   const mapRef = useRef<MapView>(null);
   const watchRef = useRef<Location.LocationSubscription | null>(null);
   const headingWatchRef = useRef<Location.LocationSubscription | null>(null);
@@ -376,6 +548,9 @@ export default function MapScreen({ onLogout }: Props) {
   const navigatingRef = useRef(false);
   const headingLiveRef = useRef(0);
   const lastCamRef = useRef(0);
+  const followLockRef = useRef(false);
+  const mapHeadingRef = useRef(0);
+  const lastHeadPoll = useRef(0);
   const coordRef = useRef(FALLBACK);
   const magRef = useRef<{ remove: () => void } | null>(null);
   const magOkRef = useRef(false);
@@ -383,8 +558,20 @@ export default function MapScreen({ onLogout }: Props) {
   const destRef = useRef<Station | null>(null);
   const routingRef = useRef(false);
   const lastRerouteRef = useRef(0);
+  const langRef = useRef(lang);
+  const voiceOnRef = useRef(true);
+  const voiceCueRef = useRef("");
+  const navCamLockRef = useRef(true);
+  const camHeadRef = useRef(0);
+  const driveBearingRef = useRef(0);
+  langRef.current = lang;
 
   const [coord, setCoord] = useState(FALLBACK);
+  const [satellite, setSatellite] = useState(false);
+  const [departMin, setDepartMin] = useState(() => {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  });
   const [heading, setHeading] = useState(0);
   const [gpsReady, setGpsReady] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -399,12 +586,29 @@ export default function MapScreen({ onLogout }: Props) {
   const [home, setHome] = useState<SavedPlace | null>(null);
   const [work, setWork] = useState<SavedPlace | null>(null);
   const [picked, setPicked] = useState<Station[]>([]);
+  const [shortlist, setShortlist] = useState<Station[]>([]);
+  const [choosing, setChoosing] = useState(false);
   const [dest, setDest] = useState<Station | null>(null);
   destRef.current = dest;
   const [status, setStatus] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dock, setDock] = useState<null | "search" | "filter" | "menu" | "help" | "log">(null);
+  const [onlyRate, setOnlyRate] = useState(false);
+  const [onlyHighway, setOnlyHighway] = useState(false);
+  const [minGuns, setMinGuns] = useState(0);
+  const [tripLog, setTripLog] = useState(() => tripMemory.slice());
+  const [spots, setSpots] = useState<NearbyPlace[]>([]);
+  const [spotPick, setSpotPick] = useState<NearbyPlace | null>(null);
+  const [spotsBusy, setSpotsBusy] = useState(false);
+  const spotReq = useRef(0);
+  const [view, setView] = useState<MapRegion>({
+    ...FALLBACK,
+    latitudeDelta: 0.08,
+    longitudeDelta: 0.08,
+  });
+  const [mapHeading, setMapHeading] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
-  // Voice lives in ChatPanel (always mounted); these drive the map's mic button and pill.
+  // The voice assistant lives in ChatPanel (always mounted); these drive the map's mic buttons.
   const [voiceTick, setVoiceTick] = useState(0);
   const [voice, setVoice] = useState<VoiceState>({ phase: "idle", followUp: false, caption: "" });
   const tapVoice = () => setVoiceTick((n) => n + 1);
@@ -415,6 +619,8 @@ export default function MapScreen({ onLogout }: Props) {
   const [routing, setRouting] = useState(false);
   const [navigating, setNavigating] = useState(false);
   const [navSteps, setNavSteps] = useState<NavStep[]>([]);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [driveHeading, setDriveHeading] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [remainM, setRemainM] = useState(0);
   const [remainS, setRemainS] = useState(0);
@@ -427,6 +633,7 @@ export default function MapScreen({ onLogout }: Props) {
   const [originQuery, setOriginQuery] = useState("");
   const [destQuery, setDestQuery] = useState("");
   const [suggests, setSuggests] = useState<Suggest[]>([]);
+  const [addressBusy, setAddressBusy] = useState(false);
   const [finding, setFinding] = useState(false);
   const [server, setServer] = useState<"checking" | "ok" | "ok-no-ai" | "down" | "off">(
     api.backendConfigured ? "checking" : "off"
@@ -454,7 +661,7 @@ export default function MapScreen({ onLogout }: Props) {
     });
   };
 
-  const followUser = (pos: Coord, force = false) => {
+  const centerOnMe = (pos: Coord, delta = ME_DELTA, force = false) => {
     const now = Date.now();
     if (!force && now - lastCamRef.current < 180) return;
     lastCamRef.current = now;
@@ -462,11 +669,66 @@ export default function MapScreen({ onLogout }: Props) {
       {
         latitude: pos.latitude,
         longitude: pos.longitude,
-        latitudeDelta: 0.0032,
-        longitudeDelta: 0.0032,
+        latitudeDelta: delta,
+        longitudeDelta: delta,
       },
-      350
+      450
     );
+  };
+
+  const followUser = (pos: Coord, force = false, course?: number) => {
+    const raw = (((course ?? driveBearingRef.current) % 360) + 360) % 360;
+    driveBearingRef.current = raw;
+    setDriveHeading((prev) => {
+      const diff = Math.abs(raw - prev);
+      const delta = Math.min(diff, 360 - diff);
+      return delta < 4 ? prev : raw;
+    });
+    if (!force && !navCamLockRef.current) return;
+    const now = Date.now();
+    if (!force && now - lastCamRef.current < 160) return;
+    lastCamRef.current = now;
+    const prevCam = camHeadRef.current;
+    let turn = ((raw - prevCam + 540) % 360) - 180;
+    if (!force) turn = Math.max(-75, Math.min(75, turn));
+    const camHeading = (prevCam + turn + 360) % 360;
+    camHeadRef.current = camHeading;
+    mapHeadingRef.current = camHeading;
+    setMapHeading(camHeading);
+    mapRef.current?.animateCamera(
+      {
+        center: moveByMeters(pos, camHeading, 80),
+        heading: camHeading,
+        pitch: 50,
+        altitude: 420,
+        zoom: 17.6,
+      },
+      { duration: force ? 500 : 280 }
+    );
+  };
+
+  const syncMapHeading = (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastHeadPoll.current < 40) return;
+    lastHeadPoll.current = now;
+    mapRef.current
+      ?.getCamera()
+      .then((cam) => {
+        const next = ((cam.heading ?? 0) % 360 + 360) % 360;
+        const prev = mapHeadingRef.current;
+        const diff = Math.abs(next - prev);
+        const delta = Math.min(diff, 360 - diff);
+        if (delta < 1) return;
+        mapHeadingRef.current = next;
+        setMapHeading(next);
+      })
+      .catch(() => {});
+  };
+
+  const resetNorth = () => {
+    mapRef.current?.getCamera().then((cam) => {
+      mapRef.current?.animateCamera({ ...cam, heading: 0 }, { duration: 350 });
+    });
   };
 
   const applyHeading = (value: number | null | undefined) => {
@@ -475,9 +737,10 @@ export default function MapScreen({ onLogout }: Props) {
     const prev = headingLiveRef.current;
     const diff = Math.abs(next - prev);
     const delta = Math.min(diff, 360 - diff);
-    if (delta < 1) return;
+    if (delta < 3) return;
     headingLiveRef.current = next;
     setHeading(next);
+    if (navigatingRef.current) followUser(coordRef.current, false, next);
   };
 
   const fetchAndApplyRoute = async (
@@ -539,7 +802,7 @@ export default function MapScreen({ onLogout }: Props) {
       setRemainS(route.duration || 0);
       setRouteMeta({
         km: (route.distance / 1000).toFixed(1),
-        min: Math.max(1, Math.round(route.duration / 60)).toString(),
+        min: formatDriveTime(route.duration / 60, lang),
         steps: strSteps.slice(0, 12),
       });
       setMenuOpen(false);
@@ -548,7 +811,8 @@ export default function MapScreen({ onLogout }: Props) {
       const puck = snap.distM > 12 ? from : snap.point;
       setSnapPos(puck);
       if (!compassOkRef.current) applyHeading(snap.bearing);
-      setStatus(t.inAppNav(Math.round(route.duration / 60), (route.distance / 1000).toFixed(1)));
+      setStatus(t.inAppNav(formatDriveTime(route.duration / 60, lang), (route.distance / 1000).toFixed(1)));
+      voiceCueRef.current = "";
       if (opts?.preview) {
         navigatingRef.current = false;
         setNavigating(false);
@@ -559,9 +823,15 @@ export default function MapScreen({ onLogout }: Props) {
         });
       } else {
         navigatingRef.current = true;
+        navCamLockRef.current = true;
         setPreviewing(false);
         setNavigating(true);
-        followUser(puck, true);
+        followUser(
+          puck,
+          true,
+          compassOkRef.current || magOkRef.current ? headingLiveRef.current : snap.bearing
+        );
+        announce(0);
       }
     } catch {
       if (!opts?.silent) {
@@ -574,6 +844,32 @@ export default function MapScreen({ onLogout }: Props) {
     }
   };
 
+  const announce = (along: number) => {
+    if (!voiceOnRef.current) return;
+    const steps = stepsRef.current;
+    if (steps.length === 0) return;
+    let index = steps.findIndex((step) => step.cumEndM > along + 8);
+    if (index < 0) index = steps.length - 1;
+    const current = steps[index];
+    const upcoming = steps[index + 1] ?? current;
+    const distanceM = Math.max(0, current.cumEndM - along);
+    const band = voiceBand(distanceM);
+    if (!band) return;
+    const key = `${index}:${band}`;
+    if (voiceCueRef.current === key) return;
+    const phrase = voicePhrase(langRef.current, upcoming, current.road, distanceM, band);
+    voiceCueRef.current = key;
+    if (!phrase) return;
+    void Speech.stop().then(() => {
+      if (voiceCueRef.current !== key || !voiceOnRef.current) return;
+      Speech.speak(phrase, {
+        language: langRef.current === "zh" ? "zh-TW" : "en-US",
+        rate: 0.95,
+        useApplicationAudioSession: false,
+      });
+    });
+  };
+
   const updateProgress = (pos: Coord) => {
     const line = lineRef.current;
     const steps = stepsRef.current;
@@ -581,7 +877,9 @@ export default function MapScreen({ onLogout }: Props) {
     const snap = nearestOnLine(line, pos);
     const puck = snap.distM > 12 ? pos : snap.point;
     setSnapPos(puck);
-    followUser(puck);
+    const course =
+      compassOkRef.current || magOkRef.current ? headingLiveRef.current : snap.bearing;
+    followUser(puck, false, course);
     if (snap.distM <= 28) {
       const idx = nearestIndex(line, pos);
       const along = alongMeters(line, idx);
@@ -592,6 +890,7 @@ export default function MapScreen({ onLogout }: Props) {
       let si = steps.findIndex((s) => s.cumEndM > along + 8);
       if (si < 0) si = Math.max(0, steps.length - 1);
       setStepIndex(si);
+      announce(along);
       if (!compassOkRef.current && !magOkRef.current) applyHeading(snap.bearing);
       return;
     }
@@ -621,7 +920,8 @@ export default function MapScreen({ onLogout }: Props) {
     if ((pos.coords.speed ?? 0) > 1) applyHeading(pos.coords.heading);
     setGpsReady(true);
     setStatus(t.posStatus(next.latitude.toFixed(4), next.longitude.toFixed(4)));
-    goTo(next.latitude, next.longitude, 0.01);
+    followLockRef.current = true;
+    centerOnMe(next, ME_DELTA, true);
   };
 
   useEffect(() => {
@@ -663,6 +963,7 @@ export default function MapScreen({ onLogout }: Props) {
             setCoord(here);
             if (!magOkRef.current && (p.coords.speed ?? 0) > 1.2) applyHeading(p.coords.heading);
             if (navigatingRef.current) updateProgress(here);
+            else if (followLockRef.current) centerOnMe(here, ME_DELTA);
           }
         );
         try {
@@ -710,21 +1011,54 @@ export default function MapScreen({ onLogout }: Props) {
     const q = (activeField === "origin" ? originQuery : destQuery).trim();
     if (q.length < 2 || q === t.yourLocation || q === t.home || q === t.work) {
       setSuggests([]);
+      setAddressBusy(false);
       return;
     }
+    setAddressBusy(true);
     const handle = setTimeout(() => {
-      searchTyped(q, coordRef.current).then(setSuggests);
+      searchTyped(q, coordRef.current).then((list) => {
+        setSuggests(list);
+        setAddressBusy(false);
+      });
     }, 350);
     return () => clearTimeout(handle);
   }, [originQuery, destQuery, activeField, tripOpen, t.yourLocation, t.home, t.work]);
 
   const endNavigation = () => {
+    if (dest) {
+      const rate = stationFact(dest.id)?.rate;
+      tripMemory.unshift({
+        id: `${Date.now()}`,
+        name: dest.name || dest.id,
+        at: Date.now(),
+        km: routeMeta?.km ?? "",
+        min: routeMeta?.min ?? "",
+        estimate: rate == null ? null : Math.round(rate * 20),
+      });
+      if (tripMemory.length > 20) tripMemory.length = 20;
+      setTripLog(tripMemory.slice());
+    }
     navigatingRef.current = false;
+    navCamLockRef.current = false;
+    camHeadRef.current = 0;
+    mapHeadingRef.current = 0;
+    setMapHeading(0);
+    voiceCueRef.current = "";
+    void Speech.stop();
     setNavigating(false);
     setPreviewing(false);
     setSnapPos(null);
     setRouteLine([]);
-    goTo(coord.latitude, coord.longitude, 0.02);
+    mapRef.current?.animateCamera(
+      {
+        center: coordRef.current,
+        heading: 0,
+        pitch: 0,
+        altitude: 1400,
+        zoom: 15,
+      },
+      { duration: 450 }
+    );
   };
 
   const unlockStation = (closeMenu = false) => {
@@ -734,6 +1068,10 @@ export default function MapScreen({ onLogout }: Props) {
     setRouteMeta(null);
     setSnapPos(null);
     if (closeMenu) setMenuOpen(false);
+    spotReq.current += 1;
+    setSpots([]);
+    setSpotPick(null);
+    setSpotsBusy(false);
     setStatus(t.stationUnlocked);
   };
 
@@ -747,12 +1085,30 @@ export default function MapScreen({ onLogout }: Props) {
     return pins;
   }, [pins, searchHits]);
 
-  const displayPins = !navigating && (chip === "charger" || chip === "food") ? shown : [];
+  const mapMarks = useMemo(() => {
+    if (navigating || (chip !== "charger" && chip !== "food")) {
+      return { bubbles: [] as Cluster[], pins: [] as Station[] };
+    }
+    const preset = CITY_PRESETS.find((p) => p.id === regionId);
+    const regionPool = preset?.city ? ALL.filter((s) => s.city === preset.city) : ALL;
+    const showArea = choosing || (shortlist.length > 0 && !!dest);
+    const base = showArea ? regionPool : searchHits.length ? searchHits : ALL;
+    const clustered = clusterStations(stationsInView(base, view), view.latitudeDelta);
+    if (!choosing) return clustered;
+    const seen = new Set(clustered.pins.map((p) => p.id));
+    return { ...clustered, pins: clustered.pins.concat(shortlist.filter((s) => !seen.has(s.id))) };
+  }, [navigating, chip, searchHits, view, choosing, shortlist, dest, regionId]);
 
   const onChip = (next: typeof chip) => {
     setChip(next);
     setPicked([]);
     if (next === "charger") {
+      if (!destRef.current) {
+        spotReq.current += 1;
+        setSpots([]);
+        setSpotPick(null);
+        setSpotsBusy(false);
+      }
       setStatus(t.nearbyChargers(shown.length, KM));
       return;
     }
@@ -774,13 +1130,32 @@ export default function MapScreen({ onLogout }: Props) {
       }
       return;
     }
-    Alert.alert(t.foodTitle, t.foodBody);
-    setChip("charger");
+    const here = coordRef.current;
+    goTo(here.latitude, here.longitude, 0.02);
+    const req = ++spotReq.current;
+    setSpots([]);
+    setSpotPick(null);
+    setSpotsBusy(true);
+    setStatus(t.foodBody);
+    void nearbyPlaces(here.latitude, here.longitude).then((list) => {
+      if (spotReq.current !== req) return;
+      setSpots(list);
+      setSpotsBusy(false);
+    });
   };
 
   const applyRegion = (id: string) => {
     setRegionId(id);
     setChip("charger");
+    setPicked([]);
+    setChoosing(false);
+    setShortlist([]);
+    if (!navigatingRef.current) {
+      setDest(null);
+      setPreviewing(false);
+      setRouteLine([]);
+      setRouteMeta(null);
+    }
     const preset = CITY_PRESETS.find((p) => p.id === id);
     if (!preset || id === "nearby") {
       setFocus(null);
@@ -799,7 +1174,6 @@ export default function MapScreen({ onLogout }: Props) {
     setQuery(label);
     goTo(center.latitude, center.longitude, 0.18);
     setStatus(t.foundIn(near.length || hits.length, label));
-    if (near[0]) setDest(near[0]);
   };
 
   const runPlaceSearch = () => {
@@ -826,6 +1200,30 @@ export default function MapScreen({ onLogout }: Props) {
     goTo(center.latitude, center.longitude, preset ? 0.2 : 0.06);
     setStatus(t.foundIn(hits.length, q));
     setMenuOpen(true);
+    setDock("search");
+  };
+
+  const moveMapOnly = () => {
+    const q = query.trim();
+    if (!q) return;
+    const hits = nationwideHits(q, coord);
+    const preset = matchPreset(q);
+    if (!hits.length && !preset) {
+      Alert.alert(t.noStationTitle, t.noSearchHits);
+      return;
+    }
+    const center = preset
+      ? { latitude: preset.lat, longitude: preset.lng }
+      : { latitude: hits[0].lat, longitude: hits[0].lng };
+    setFocus(center);
+    setSearchHits(hits);
+    setDest(null);
+    setPreviewing(false);
+    setRouteLine([]);
+    setRouteMeta(null);
+    goTo(center.latitude, center.longitude, preset ? 0.2 : 0.06);
+    setStatus(t.mapMoved);
+    setDock(null);
   };
 
   const savePlace = (kind: "home" | "work") => {
@@ -843,6 +1241,27 @@ export default function MapScreen({ onLogout }: Props) {
   const startInAppRoute = (to: { lat: number; lng: number; name?: string | null }) =>
     fetchAndApplyRoute(originCoord(), to);
 
+  const previewStation = (s: Station) => {
+    setChoosing(false);
+    setDest(s);
+    setStatus(t.destStatus(s.name || s.id));
+    setDock(null);
+    setMenuOpen(false);
+    setTripOpen(false);
+    setChatOpen(false);
+    followLockRef.current = false;
+    const req = ++spotReq.current;
+    setSpots([]);
+    setSpotPick(null);
+    setSpotsBusy(true);
+    void nearbyPlaces(s.lat, s.lng).then((list) => {
+      if (spotReq.current !== req) return;
+      setSpots(list);
+      setSpotsBusy(false);
+    });
+    void fetchAndApplyRoute(originCoord(), s, { preview: true });
+  };
+
   const previewTrip = () => {
     if (!dest) {
       Alert.alert(t.chooseDest, t.typeDest);
@@ -851,8 +1270,8 @@ export default function MapScreen({ onLogout }: Props) {
     fetchAndApplyRoute(originCoord(), dest, { preview: true });
   };
 
-  const applySuggest = (item: Suggest) => {
-    if (activeField === "origin") {
+  const applySuggest = (item: Suggest, field: "origin" | "dest" = activeField) => {
+    if (field === "origin") {
       setOrigin({
         latitude: item.latitude,
         longitude: item.longitude,
@@ -919,6 +1338,7 @@ export default function MapScreen({ onLogout }: Props) {
 
   const openChat = () => {
     setMenuOpen(false);
+    setDock(null);
     setTripOpen(false);
     setChatOpen(true);
   };
@@ -933,12 +1353,7 @@ export default function MapScreen({ onLogout }: Props) {
   });
 
   const pickFromChat = (hit: ChatHit) => {
-    const station = stationFromHit(hit);
-    setDest(station);
-    setStatus(t.destStatus(station.name || station.id));
-    setChatOpen(false);
-    setMenuOpen(false);
-    goTo(station.lat, station.lng, 0.04);
+    previewStation(stationFromHit(hit));
   };
 
   const navFromChat = (hit: ChatHit) => {
@@ -946,6 +1361,7 @@ export default function MapScreen({ onLogout }: Props) {
     setDest(station);
     setChatOpen(false);
     setMenuOpen(false);
+    setDock(null);
     startInAppRoute(station);
   };
 
@@ -958,115 +1374,156 @@ export default function MapScreen({ onLogout }: Props) {
     source: "map",
   });
 
-  const explainStation = async (s: Station) => {
+  const explainStation = async (st: Station) => {
     setStatus(t.explaining);
     try {
       const res = await api.explain(
         { lat: coord.latitude, lng: coord.longitude, battery_pct: battery, lang },
-        s.id
+        st.id
       );
-      Alert.alert(t.whyTitle(s.name || s.id), res.explanation, [
+      Alert.alert(t.whyTitle(st.name || st.id), res.explanation, [
         { text: t.viewMap },
-        { text: t.startNav, onPress: () => startInAppRoute(s) },
+        { text: t.startNav, onPress: () => startInAppRoute(st) },
       ]);
-      setStatus(t.pickedStatus(s.name || s.id));
+      setStatus(t.destStatus(st.name || st.id));
     } catch {
-      Alert.alert(t.whyTitle(s.name || s.id), t.serverOffline);
+      Alert.alert(t.whyTitle(st.name || st.id), t.serverOffline);
       setStatus(t.serverOffline);
     }
   };
 
-  // Ranking from the backend algorithm (range filter → distance / wait / cost score).
-  const searchServer = async (): Promise<boolean> => {
-    const rec = await api.recommend(
-      { lat: coord.latitude, lng: coord.longitude, battery_pct: battery, lang },
-      { limit: 5 }
-    );
-    const rangeTxt = rec.range.max_range_km.toFixed(0);
-    if (!rec.ok || !rec.results.length) {
-      setPicked([]);
-      Alert.alert(t.noStationTitle, t.noStationBody(battery, rangeTxt));
-      setStatus(t.noStationStatus);
-      return true;
+  // Best stations from the shared backend (context-aware TOPSIS), best first.
+  // null when the server isn't set up or can't be reached.
+  const serverRanking = async (from: Coord): Promise<Station[] | null> => {
+    if (!api.backendConfigured) return null;
+    try {
+      const rec = await api.recommend(
+        { lat: from.latitude, lng: from.longitude, battery_pct: battery, lang },
+        { limit: 20 }
+      );
+      if (!rec.ok) return [];
+      return rec.results.map((r) => ({
+        id: r.id,
+        name: r.name,
+        lat: r.lat,
+        lng: r.lng,
+        city: r.city,
+        source: r.source,
+      }));
+    } catch {
+      setStatus(t.serverOffline);
+      return null;
     }
-    const ranked: Station[] = rec.results.map((r) => ({
-      id: r.id,
-      name: r.name,
-      lat: r.lat,
-      lng: r.lng,
-      city: r.city,
-      source: r.source,
-    }));
-    const best = ranked[0];
-    setPicked(ranked);
-    setChip("charger");
-    setDest(best);
-    setMenuOpen(true);
-    const lines = rec.results
-      .map((r, i) =>
-        t.recLineScored(
-          i + 1,
-          r.name,
-          (r.distance_m / 1000).toFixed(1),
-          r.cost.ntd_per_kwh != null ? String(r.cost.ntd_per_kwh) : null,
-          r.total_score.toFixed(2)
-        )
-      )
-      .join("\n");
-    Alert.alert(t.recTitle(battery), t.recBodyAi(rangeTxt, lines), [
-      { text: t.viewMap },
-      { text: t.whyBtn, onPress: () => void explainStation(best) },
-      { text: t.startNav, onPress: () => startInAppRoute(best) },
-    ]);
-    setStatus(t.pickedStatus(best.name || best.id));
-    goTo(best.lat, best.lng, 0.06);
-    return true;
   };
 
   const search = async () => {
     if (finding) return;
-    if (api.backendConfigured) {
-      setFinding(true);
-      try {
-        if (await searchServer()) return;
-      } catch {
-        setStatus(t.serverOffline);
-      } finally {
-        setFinding(false);
-      }
+    setFinding(true);
+    let serverOrder: Station[] | null = null;
+    try {
+      serverOrder = await serverRanking(focus ?? coord);
+    } finally {
+      setFinding(false);
     }
-    searchLocal();
+    showShortlist(serverOrder);
   };
 
-  // On-phone fallback: nearest reachable chargers by straight-line distance.
-  const searchLocal = () => {
+  const showShortlist = (serverOrder: Station[] | null) => {
     const rangeKm = SAFETY * ((CAPACITY_KWH * 1000 * battery) / 100) / WH_PER_KM;
-    const ranked = ALL.map((s) => ({
-      s,
-      d: haversineKm(coord.latitude, coord.longitude, s.lat, s.lng),
-    }))
-      .filter((x) => x.d <= Math.min(rangeKm, 40))
+    const from = focus ?? coord;
+    const preset = CITY_PRESETS.find((p) => p.id === regionId);
+    const narrowed = onlyHighway || onlyRate || minGuns > 0;
+    const base = onlyHighway || !preset?.city ? ALL : ALL.filter((s) => s.city === preset.city);
+    const pool = base.filter((s) => {
+      const fact = stationFact(s.id);
+      if (onlyRate && fact?.rate == null) return false;
+      if (onlyHighway && !fact?.highway) return false;
+      if (minGuns > 0 && (fact?.points ?? 0) < minGuns) return false;
+      return true;
+    });
+    if (pool.length === 0) {
+      setChoosing(false);
+      setShortlist([]);
+      Alert.alert(t.noMatchTitle, t.noMatchBody);
+      return;
+    }
+    // The server's order when it has stations that pass the filters; else the nearest.
+    const poolIds = new Set(pool.map((s) => s.id));
+    const fromServer = (serverOrder ?? []).filter((s) => poolIds.has(s.id)).slice(0, 5);
+    const nearest = pool
+      .map((s) => ({
+        s,
+        d: haversineKm(from.latitude, from.longitude, s.lat, s.lng),
+      }))
+      .filter((x) => x.d <= (narrowed ? rangeKm : Math.min(rangeKm, 40)))
       .sort((a, b) => a.d - b.d)
       .slice(0, 5);
-    setPicked(ranked.map((x) => x.s));
+    const ranked = fromServer.length
+      ? fromServer.map((s) => ({ s, d: haversineKm(from.latitude, from.longitude, s.lat, s.lng) }))
+      : nearest;
+    setPicked([]);
     setChip("charger");
+    setDest(null);
+    setPreviewing(false);
+    setRouteLine([]);
+    setRouteMeta(null);
     if (ranked.length === 0) {
+      setChoosing(false);
+      setShortlist([]);
+      setDock(null);
+      setMenuOpen(false);
       Alert.alert(t.noStationTitle, t.noStationBody(battery, rangeKm.toFixed(0)));
       setStatus(t.noStationStatus);
       return;
     }
-    const best = ranked[0].s;
-    setDest(best);
-    setMenuOpen(true);
-    const lines = ranked
-      .map((x, i) => t.recLine(i + 1, x.s.name || x.s.id, x.d.toFixed(1)))
-      .join("\n");
-    Alert.alert(t.recTitle(battery), t.recBody(rangeKm.toFixed(0), lines), [
-      { text: t.viewMap },
-      { text: t.startNav, onPress: () => startInAppRoute(best) },
-    ]);
-    setStatus(t.pickedStatus(best.name || best.id));
-    goTo(best.lat, best.lng, 0.06);
+    const five = ranked.map((x) => x.s);
+    setShortlist(five);
+    setChoosing(true);
+    setSearchHits(five);
+    setMenuOpen(false);
+    setDock("search");
+    const lat = five.reduce((sum, s) => sum + s.lat, 0) / five.length;
+    const lng = five.reduce((sum, s) => sum + s.lng, 0) / five.length;
+    const span = five.reduce(
+      (max, s) => Math.max(max, Math.abs(s.lat - lat), Math.abs(s.lng - lng)),
+      0.02
+    );
+    goTo(lat, lng, Math.min(0.09, Math.max(0.04, span * 2.8)));
+    setStatus(t.filterChoices(five.length));
+  };
+
+  const undoFilter = () => {
+    if (!shortlist.length) return;
+    setChoosing(true);
+    setDest(null);
+    setPreviewing(false);
+    setRouteLine([]);
+    setRouteMeta(null);
+    setSnapPos(null);
+    setSearchHits(shortlist);
+    setDock("search");
+    setMenuOpen(false);
+    setTripOpen(false);
+    setChatOpen(false);
+    const lat = shortlist.reduce((sum, s) => sum + s.lat, 0) / shortlist.length;
+    const lng = shortlist.reduce((sum, s) => sum + s.lng, 0) / shortlist.length;
+    goTo(lat, lng, 0.08);
+    setStatus(t.filterChoices(shortlist.length));
+  };
+
+  const factLine = (s: Station) => {
+    const fact = stationFact(s.id);
+    if (!fact) return "";
+    const bits: string[] = [];
+    if (fact.points) bits.push(t.gunCount(fact.points));
+    if (fact.rate != null) bits.push(t.rateKwh(fact.rate));
+    if (fact.highway) bits.push(t.highwayStop);
+    return bits.join(" · ");
+  };
+  const fillLine = (s: Station) => {
+    const rate = stationFact(s.id)?.rate;
+    if (rate == null) return "";
+    return t.fillEstimate(Math.round(rate * 20));
   };
 
   const curStep = navSteps[stepIndex];
@@ -1100,12 +1557,13 @@ export default function MapScreen({ onLogout }: Props) {
     navigating && routeLine.length > 1 ? splitRoute(routeLine, snapPos || coord) : null;
   const originText = !origin || origin.kind === "gps" ? t.yourLocation : origin.label;
 
+  const exploreOpen =
+    !dock && !tripOpen && !chatOpen && !previewing && !menuOpen && !pickMode && !spotPick;
+
   if (tab === "settings") {
     return (
       <View style={styles.root}>
-        <Text style={[styles.logo, { paddingTop: insets.top + 16, paddingHorizontal: 16 }]}>
-          {t.settings}
-        </Text>
+        <Text style={[styles.logo, { paddingTop: 56, paddingHorizontal: 16 }]}>{t.settings}</Text>
         <Text style={styles.settingsBody}>{t.accountDemo}</Text>
         <Text style={styles.settingsBody}>
           {t.serverLabel}:{" "}
@@ -1118,11 +1576,14 @@ export default function MapScreen({ onLogout }: Props) {
                 : t.serverOk(server === "ok")}
         </Text>
         <Text style={styles.settingsBody}>{gpsError || status || t.locatingStatus}</Text>
+        <View style={{ paddingHorizontal: 16 }}>
+          <DarkModeRow compact />
+        </View>
         <Pressable style={styles.go} onPress={onLogout}>
           <Text style={styles.goText}>{t.logout}</Text>
         </Pressable>
         <Pressable style={styles.ghost} onPress={() => setTab("explore")}>
-          <Text>{t.backToMap}</Text>
+          <Text style={styles.darkLabel}>{t.backToMap}</Text>
         </Pressable>
       </View>
     );
@@ -1135,13 +1596,22 @@ export default function MapScreen({ onLogout }: Props) {
           ref={mapRef}
           style={styles.map}
           provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
-          customMapStyle={navigating ? DARK_MAP : []}
-          userInterfaceStyle={navigating ? "dark" : "light"}
+          mapType={satellite ? "satellite" : Platform.OS === "ios" ? "mutedStandard" : "standard"}
+          customMapStyle={
+            Platform.OS === "android" ? (dark || navigating ? DARK_MAP : LIGHT_MAP) : undefined
+          }
+          userInterfaceStyle={dark || navigating ? "dark" : "light"}
           showsUserLocation={false}
           showsMyLocationButton={false}
+          showsPointsOfInterests={false}
+          showsTraffic={false}
           showsCompass
           rotateEnabled
           pitchEnabled
+          onPanDrag={() => {
+            followLockRef.current = false;
+            navCamLockRef.current = false;
+          }}
           onLongPress={(e) => {
             const { latitude, longitude } = e.nativeEvent.coordinate;
             if (pickMode === "origin") {
@@ -1164,17 +1634,21 @@ export default function MapScreen({ onLogout }: Props) {
             latitudeDelta: 0.08,
             longitudeDelta: 0.08,
           }}
+          onRegionChange={() => syncMapHeading()}
+          onRegionChangeComplete={(next) => {
+            setView(next);
+            syncMapHeading(true);
+          }}
         >
           <Marker
             coordinate={snapPos || coord}
             title={t.currentLocation}
-            anchor={{ x: 0.5, y: 0.65 }}
-            flat
+            anchor={{ x: 0.5, y: 0.5 }}
             tracksViewChanges
             zIndex={999}
           >
-            <View style={{ transform: [{ rotate: `${heading}deg` }] }}>
-              <HeadingArrow />
+            <View style={{ width: 72, height: 72, alignItems: "center", justifyContent: "center", transform: [{ rotate: `${((navigating ? driveHeading : heading) - mapHeading + 360) % 360}deg` }] }}>
+              <HeadingArrow navigating={navigating} />
             </View>
           </Marker>
           {!navigating && home ? (
@@ -1202,14 +1676,8 @@ export default function MapScreen({ onLogout }: Props) {
           ) : routeLine.length > 1 ? (
             <Polyline
               coordinates={routeLine}
-              strokeColor={previewing ? "#2563eb" : "#16a34a"}
+              strokeColor="#16a34a"
               strokeWidth={previewing ? 6 : 5}
-            />
-          ) : dest ? (
-            <Polyline
-              coordinates={[originCoord(), { latitude: dest.lat, longitude: dest.lng }]}
-              strokeColor="#86efac"
-              strokeWidth={3}
             />
           ) : null}
           {dest && (navigating || previewing) ? (
@@ -1219,11 +1687,48 @@ export default function MapScreen({ onLogout }: Props) {
               pinColor="green"
             />
           ) : null}
-          {displayPins.map((s) => {
-            const highlight = dest?.id === s.id || picked.some((p) => p.id === s.id);
+          {!navigating && spots.map((place) => {
+            const on = spotPick?.id === place.id;
+            const color = place.kind === "restaurant" ? "#EF4444" : place.kind === "cafe" ? "#D97706" : "#3B82F6";
+            const glyph = place.kind === "restaurant" ? "🍴" : place.kind === "cafe" ? "☕" : "🛒";
             return (
               <Marker
-                key={dest?.id === s.id ? `${s.id}-on` : s.id}
+                key={place.id}
+                coordinate={{ latitude: place.lat, longitude: place.lng }}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={on ? 8 : 4}
+                tracksViewChanges
+                onPress={() => setSpotPick(place)}
+              >
+                <View style={[styles.poiDot, { backgroundColor: color }, on && styles.poiDotOn]}>
+                  <Text style={styles.poiGlyph}>{glyph}</Text>
+                </View>
+              </Marker>
+            );
+          })}
+          {mapMarks.bubbles.map((c) => (
+            <Marker
+              key={`c-${c.id}`}
+              coordinate={{ latitude: c.lat, longitude: c.lng }}
+              anchor={{ x: 0.5, y: 0.5 }}
+              tracksViewChanges={false}
+              onPress={() => goTo(c.lat, c.lng, Math.max(view.latitudeDelta * 0.42, 0.05))}
+            >
+              <View
+                style={[
+                  styles.cluster,
+                  c.count >= 50 ? styles.clusterLg : c.count >= 10 ? styles.clusterMd : null,
+                ]}
+              >
+                <Text style={styles.clusterNum}>{c.count}</Text>
+              </View>
+            </Marker>
+          ))}
+          {mapMarks.pins.map((s) => {
+            const highlight = (choosing && shortlist.some((p) => p.id === s.id)) || dest?.id === s.id;
+            return (
+              <Marker
+                key={`${s.id}-${highlight ? "on" : "off"}`}
                 coordinate={{ latitude: s.lat, longitude: s.lng }}
                 title={s.name || s.id}
                 description={
@@ -1233,7 +1738,8 @@ export default function MapScreen({ onLogout }: Props) {
                       ? t.tapMapForStart
                       : t.tapToSetDest
                 }
-                pinColor={highlight ? "green" : "orange"}
+                anchor={{ x: 0.5, y: 1 }}
+                tracksViewChanges={dest?.id === s.id}
                 onPress={() => {
                   if (pickMode === "origin") {
                     setOrigin({
@@ -1251,23 +1757,36 @@ export default function MapScreen({ onLogout }: Props) {
                     unlockStation(true);
                     return;
                   }
-                  setDest(s);
-                  setStatus(t.destStatus(s.name || s.id));
                   if (pickMode === "dest") {
+                    setDest(s);
+                    setStatus(t.destStatus(s.name || s.id));
                     setPickMode(null);
                     setTripOpen(true);
+                    void fetchAndApplyRoute(originCoord(), s, { preview: true });
                   } else {
-                    setMenuOpen(true);
+                    previewStation(s);
                   }
                 }}
-              />
+              >
+                <View style={styles.pinWrap}>
+                  {dest?.id === s.id ? (
+                    <View style={styles.pinLabel}>
+                      <Text style={styles.pinLabelTxt} numberOfLines={1}>{s.name || s.id}</Text>
+                    </View>
+                  ) : null}
+                  <View style={[styles.pinHead, highlight && styles.pinHeadOn]}>
+                    <Text style={styles.pinBolt}>⚡</Text>
+                  </View>
+                  <View style={[styles.pinTail, highlight && styles.pinTailOn]} />
+                </View>
+              </Marker>
             );
           })}
         </MapView>
 
         {navigating ? (
           <>
-            <View style={[styles.navBanner, { top: insets.top + 8 }]}>
+            <View style={styles.navBanner}>
               <View style={styles.navBannerRow}>
                 <Text style={styles.navArrow}>{maneuverArrow(curStep?.type || "", curStep?.modifier || "")}</Text>
                 <View style={{ flex: 1 }}>
@@ -1286,7 +1805,7 @@ export default function MapScreen({ onLogout }: Props) {
               ) : null}
             </View>
 
-            <View style={[styles.navSide, { bottom: insets.bottom + 120 }]}>
+            <View style={styles.navSide}>
               <Pressable
                 style={[styles.navMic, voice.phase !== "idle" && styles.micLive]}
                 onPress={tapVoice}
@@ -1296,16 +1815,32 @@ export default function MapScreen({ onLogout }: Props) {
               </Pressable>
               <Pressable
                 style={styles.navSideBtn}
-                onPress={() => followUser(snapPos || coord, true)}
+                onPress={() => {
+                  setVoiceOn((on) => {
+                    const next = !on;
+                    voiceOnRef.current = next;
+                    if (!next) void Speech.stop();
+                    return next;
+                  });
+                }}
+              >
+                <Text style={styles.navSideTxt}>{voiceOn ? "🔊" : "🔇"}</Text>
+              </Pressable>
+              <Pressable
+                style={styles.navSideBtn}
+                onPress={() => {
+                  navCamLockRef.current = true;
+                  followUser(snapPos || coordRef.current, true, driveBearingRef.current || headingLiveRef.current);
+                }}
               >
                 <Text style={styles.navSideTxt}>🧭</Text>
               </Pressable>
             </View>
 
-            <View style={[styles.navBar, { bottom: insets.bottom + 16 }]}>
+            <View style={styles.navBar}>
               <View>
                 <Text style={styles.etaMin}>
-                  {Math.max(1, Math.round(remainS / 60))} {t.minLabel}
+                  {formatDriveTime(remainS / 60, lang)}
                 </Text>
                 <Text style={styles.etaSub}>
                   {(remainM / 1000).toFixed(1)} {t.kmLabel} · {formatArrival(remainS, lang)}
@@ -1318,247 +1853,469 @@ export default function MapScreen({ onLogout }: Props) {
           </>
         ) : (
           <>
-            <View style={[styles.topFloat, { top: insets.top + 8 }]}>
-              <Text style={styles.logo}>MapExplore</Text>
-              {pickMode ? (
-                <Text style={styles.pickHint}>
-                  {pickMode === "origin" ? t.tapMapForStart : t.tapMapForDest}
-                </Text>
-              ) : null}
-            </View>
-            <View style={[styles.floatCol, { bottom: insets.bottom + 24 }]}>
-              <Pressable style={styles.menuFab} onPress={() => setMenuOpen(true)}>
-                <Text style={styles.menuFabTxt}>{t.features}</Text>
+            <View style={styles.topBar}>
+              <Pressable style={styles.roundBtn} onPress={() => setDock("menu")}>
+                <Text style={styles.roundIcon}>☰</Text>
               </Pressable>
-              <Pressable style={[styles.menuFab, styles.chatFab]} onPress={openChat}>
-                <Text style={styles.menuFabTxt}>{t.chatFab}</Text>
+              <View style={styles.mapSwitch}>
+                <Pressable
+                  style={[styles.mapSwitchBtn, !satellite && styles.mapSwitchOn]}
+                  onPress={() => setSatellite(false)}
+                >
+                  <Text style={[styles.mapSwitchTxt, !satellite && styles.mapSwitchTxtOn]}>{t.mapView}</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.mapSwitchBtn, satellite && styles.mapSwitchOn]}
+                  onPress={() => setSatellite(true)}
+                >
+                  <Text style={[styles.mapSwitchTxt, satellite && styles.mapSwitchTxtOn]}>{t.satView}</Text>
+                </Pressable>
+              </View>
+              <Pressable style={styles.roundBtn} onPress={() => setDock("filter")}>
+                <Text style={styles.roundIcon}>▾</Text>
+              </Pressable>
+            </View>
+            {pickMode ? (
+              <Text style={styles.pickBanner}>
+                {pickMode === "origin" ? t.tapMapForStart : t.tapMapForDest}
+              </Text>
+            ) : null}
+            <View style={styles.gpsChip} pointerEvents="none">
+              <Text style={styles.gpsChipTitle}>GPS</Text>
+              <Text style={styles.gpsChipTxt}>
+                {coord.latitude.toFixed(5)}°N, {coord.longitude.toFixed(5)}°E
+              </Text>
+            </View>
+            <View style={[styles.webTools, exploreOpen && styles.webToolsUp]}>
+              <Pressable style={styles.toolBtn} onPress={openChat}>
+                <Text style={styles.toolTxt}>{t.chatFab}</Text>
               </Pressable>
               <Pressable
-                style={[styles.menuFab, styles.voiceFab, voice.phase !== "idle" && styles.micLive]}
+                style={[styles.toolBtn, voice.phase !== "idle" && styles.micLive]}
                 onPress={tapVoice}
+                accessibilityLabel={t.voiceTitle}
               >
-                <Text style={styles.menuFabTxt}>{voice.phase === "idle" ? t.voiceFab : "■"}</Text>
-              </Pressable>
-              <Pressable style={styles.floatBtn} onPress={() => locate(false)}>
-                <Text style={styles.floatTxt}>{t.locate}</Text>
+                <Text style={[styles.toolTxt, voice.phase !== "idle" && { color: "#fff" }]}>
+                  {voice.phase === "idle" ? t.voiceFab : "■"}
+                </Text>
               </Pressable>
             </View>
+            <Pressable
+              style={[styles.locateBtn, exploreOpen && styles.locateBtnUp]}
+              onPress={() => {
+                followLockRef.current = true;
+                centerOnMe(coordRef.current, ME_DELTA);
+                void locate(false);
+              }}
+            >
+              <Text style={styles.locateIcon}>⌖</Text>
+            </Pressable>
+            {exploreOpen ? (
+              <View style={styles.exploreCard}>
+                <View style={styles.searchBox}>
+                  <TextInput
+                    style={styles.searchField}
+                    placeholder={t.searchMove}
+                    placeholderTextColor={ink.muted}
+                    value={query}
+                    onChangeText={setQuery}
+                    returnKeyType="search"
+                    onSubmitEditing={moveMapOnly}
+                  />
+                  <Pressable onPress={moveMapOnly}>
+                    <Text style={styles.searchIcon}>⌕</Text>
+                  </Pressable>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                  <Chip label={t.home} active={chip === "home"} onPress={() => onChip("home")} onLongPress={() => savePlace("home")} />
+                  <Chip label={t.work} active={chip === "work"} onPress={() => onChip("work")} onLongPress={() => savePlace("work")} />
+                  <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
+                  <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
+                </ScrollView>
+                <View style={styles.cruiseCard}>
+                  <Text style={styles.cruiseTitle}>{t.smartSearch}</Text>
+                  <Text style={styles.cruiseHint}>{t.smartHint}</Text>
+                  <Text style={styles.cruiseMeta}>
+                    {t.departTime} {clockLabel(departMin, lang)} · {battery}%
+                  </Text>
+                  <Pressable
+                    style={[styles.cruiseGo, finding && { opacity: 0.6 }]}
+                    onPress={() => void search()}
+                    disabled={finding}
+                  >
+                    <Text style={styles.goText}>{finding ? t.finding : t.startSearch}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+            {!dock && !tripOpen && !chatOpen && !previewing ? (
+              <View style={styles.tabBar}>
+                <Pressable style={styles.tabItem} onPress={() => { setTab("explore"); setDock(null); }}>
+                  <Text style={styles.tabIcon}>◎</Text>
+                  <Text style={styles.tabLabel}>{t.explore}</Text>
+                </Pressable>
+                <Pressable style={styles.tabItem} onPress={() => setDock("log")}>
+                  <Text style={styles.tabIcon}>☰</Text>
+                  <Text style={styles.tabLabel}>{t.recent}</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.tabItem}
+                  onPress={() => {
+                    setTab("explore");
+                    setDock(null);
+                    setMenuOpen(false);
+                    setTripOpen(true);
+                    setActiveField("origin");
+                    setOrigin({ ...coord, label: t.yourLocation, kind: "gps" });
+                    setOriginQuery(t.yourLocation);
+                    setDestQuery(dest?.name || "");
+                    setSuggests([]);
+                  }}
+                >
+                  <Text style={styles.tabIcon}>➤</Text>
+                  <Text style={styles.tabLabel}>{t.navTab}</Text>
+                </Pressable>
+                <Pressable style={styles.tabItem} onPress={() => setDock("help")}>
+                  <Text style={styles.tabIcon}>i</Text>
+                  <Text style={styles.tabLabel}>{t.help}</Text>
+                </Pressable>
+                <Pressable style={styles.tabItem} onPress={() => setTab("settings")}>
+                  <Text style={styles.tabIcon}>⚙</Text>
+                  <Text style={styles.tabLabel}>{t.settings}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <CompassRose
+              heading={heading}
+              mapHeading={mapHeading}
+              lang={lang}
+              onReset={resetNorth}
+              style={exploreOpen ? { left: 14, right: null, bottom: 430 } : undefined}
+            />
           </>
         )}
+        {navigating ? (
+          <CompassRose heading={heading} mapHeading={mapHeading} lang={lang} navigating onReset={resetNorth} />
+        ) : null}
       </View>
 
-      {!navigating && !menuOpen && !chatOpen && previewing && dest ? (
-        <View style={[styles.previewBar, { bottom: insets.bottom + 16 }]}>
+      {!navigating && spotPick ? (
+        <View style={styles.placeCard}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.etaMin}>
-              {routeMeta ? `${routeMeta.min} ${t.minLabel}` : t.previewTrip}
+            <Text style={[styles.placeKind, { color: spotPick.kind === "restaurant" ? "#EF4444" : spotPick.kind === "cafe" ? "#D97706" : "#3B82F6" }]}>
+              {spotPick.kind === "restaurant" ? t.nearbyRestaurant : spotPick.kind === "cafe" ? t.nearbyCafe : t.nearbyMall}
             </Text>
-            <Text style={styles.previewSub} numberOfLines={2}>
-              {originText} → {dest.name || t.chargerDefault}
-              {routeMeta ? ` · ${routeMeta.km} km` : ""}
-            </Text>
+            <Text style={styles.placeName} numberOfLines={1}>{spotPick.name}</Text>
+            <Text style={styles.placeMeta}>{spotPick.meters} {t.meterLabel}</Text>
           </View>
-          <View style={{ gap: 8, alignItems: "center" }}>
-            <Pressable
-              style={[styles.navBtn, styles.previewGo]}
-              onPress={() => startInAppRoute(dest)}
-              disabled={routing}
-            >
-              <Text style={styles.goText}>{t.startFromHere}</Text>
+          <Pressable onPress={() => setSpotPick(null)} hitSlop={8}>
+            <Text style={styles.placeX}>×</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!navigating && !menuOpen && !chatOpen && previewing && dest ? (
+        <View style={styles.previewBar}>
+          <View style={styles.previewTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.etaMin}>{routeMeta ? routeMeta.min : t.previewTrip}</Text>
+              <Text style={styles.previewSub} numberOfLines={2}>
+                {originText} → {dest.name || t.chargerDefault}
+                {routeMeta ? ` · ${routeMeta.km} km` : ""}
+              </Text>
+              {routeMeta ? (
+                <Text style={styles.previewSub}>{t.arriveBy(clockLabel(departMin + remainS / 60, lang))}</Text>
+              ) : null}
+              {factLine(dest) ? <Text style={styles.previewSub}>{factLine(dest)}</Text> : null}
+              {fillLine(dest) ? <Text style={styles.previewSub}>{fillLine(dest)}</Text> : null}
+              <Text style={styles.previewSub}>{spotsBusy ? t.nearbyLoading : t.nearbyTitle}</Text>
+              {!spotsBusy && spots.length === 0 ? (
+                <Text style={styles.previewSub}>{t.nearbyEmpty}</Text>
+              ) : null}
+              {!spotsBusy && spots.length > 0 ? (
+                <Text style={styles.previewSub}>{t.nearbyHint}</Text>
+              ) : null}
+            </View>
+            <Pressable onPress={() => unlockStation()} hitSlop={8}>
+              <Text style={styles.previewClose}>{t.closePreview}</Text>
             </Pressable>
-            <Pressable onPress={endNavigation}>
-              <Text style={styles.sheetClose}>{t.closePreview}</Text>
+          </View>
+          {shortlist.some((p) => p.id === dest.id) ? (
+            <Pressable style={styles.previewBack} onPress={undoFilter}>
+              <Text style={styles.previewBackTxt}>{t.undoStep}</Text>
             </Pressable>
+          ) : null}
+          {api.backendConfigured && dest.source !== "map" ? (
+            <Pressable style={styles.previewBack} onPress={() => void explainStation(dest)}>
+              <Text style={styles.previewBackTxt}>{t.whyBtn}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            style={styles.previewGo}
+            onPress={() => startInAppRoute(dest)}
+            disabled={routing}
+          >
+            <Text style={styles.goText}>{routing ? t.routing : t.startFromHere}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!navigating && !dock && !menuOpen && !chatOpen && !tripOpen && !previewing && dest ? (
+        <View style={styles.slimNav}>
+          <Pressable
+            style={styles.slimMain}
+            onPress={() => startInAppRoute(dest)}
+            disabled={routing}
+          >
+            <Text style={styles.goText} numberOfLines={1}>
+              {routing ? t.routing : t.slimNav(dest.name || t.chargerDefault)}
+            </Text>
+          </Pressable>
+          <Pressable style={styles.slimX} onPress={() => unlockStation()} hitSlop={8}>
+            <Text style={styles.slimXTxt}>×</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!navigating && !tripOpen && dock === "menu" ? (
+        <View style={styles.drawerWrap}>
+          <Pressable style={styles.drawerBackdrop} onPress={() => { setDock(null); setMenuOpen(false); }} />
+          <View style={styles.drawer}>
+            <View style={styles.drawerHead}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarTxt}>☺</Text>
+              </View>
+              <Text style={styles.drawerMail}>{t.menuAccount}</Text>
+            </View>
+            <DarkModeRow />
+            {[
+              { label: t.planTrip, onPress: () => {
+                setDock(null);
+                setMenuOpen(false);
+                setTripOpen(true);
+                setActiveField("origin");
+                setOrigin({ ...coord, label: t.yourLocation, kind: "gps" });
+                setOriginQuery(t.yourLocation);
+                setDestQuery(dest?.name || "");
+                setSuggests([]);
+              } },
+              { label: t.askCharger, onPress: openChat },
+              { label: t.home, onPress: () => onChip("home") },
+              { label: t.work, onPress: () => onChip("work") },
+              { label: t.charger, onPress: () => { onChip("charger"); setDock("search"); } },
+              { label: t.tripLog, onPress: () => { setMenuOpen(false); setDock("log"); } },
+              { label: t.help, onPress: () => { setMenuOpen(false); setDock("help"); } },
+              { label: t.settingsLogout, onPress: () => setTab("settings") },
+            ].map((row) => (
+              <Pressable key={row.label} style={styles.menuRow} onPress={row.onPress}>
+                <Text style={styles.menuRowTxt}>{row.label}</Text>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
       ) : null}
 
-      {!navigating && !menuOpen && !chatOpen && !tripOpen && !previewing && dest ? (
-        <Pressable
-          style={[styles.slimNav, { bottom: insets.bottom + 20 }]}
-          onPress={() => startInAppRoute(dest)}
-          disabled={routing}
-        >
-          <Text style={styles.goText} numberOfLines={1}>
-            {routing ? t.routing : t.slimNav(dest.name || t.chargerDefault)}
-          </Text>
-        </Pressable>
-      ) : null}
-
-      {!navigating && !tripOpen && menuOpen ? (
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-          <Pressable style={styles.sheetHandle} onPress={() => setMenuOpen(false)}>
-            <View style={styles.handleBar} />
-            <Text style={styles.sheetClose}>{t.collapseMenu}</Text>
-          </Pressable>
-          <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={menuScroll}>
-            <View style={styles.searchRow}>
-              <TextInput
-                style={[styles.search, { flex: 1, marginHorizontal: 0 }]}
-                placeholder={t.searchPlaceholder}
-                placeholderTextColor="#9ca3af"
-                value={query}
-                onChangeText={setQuery}
-                returnKeyType="search"
-                onSubmitEditing={runPlaceSearch}
-              />
-              <Pressable style={styles.searchBtn} onPress={runPlaceSearch}>
-                <Text style={styles.goText}>{t.searchGo}</Text>
-              </Pressable>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chips}
-            >
-              {CITY_PRESETS.map((p) => {
-                const label = p.id === "nearby" ? t.regionNearby : cityLabel(p.city, lang);
-                return (
-                  <Chip
-                    key={p.id}
-                    label={label}
-                    active={regionId === p.id}
-                    onPress={() => applyRegion(p.id)}
-                  />
-                );
-              })}
-            </ScrollView>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chips}
-            >
-              <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
-              <Chip
-                label={t.home}
-                active={chip === "home"}
-                onPress={() => onChip("home")}
-                onLongPress={() => savePlace("home")}
-              />
-              <Chip
-                label={t.work}
-                active={chip === "work"}
-                onPress={() => onChip("work")}
-                onLongPress={() => savePlace("work")}
-              />
-              <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
-            </ScrollView>
-            <View style={styles.panel}>
+      {!navigating && !tripOpen && (dock === "search" || dock === "filter" || dock === "help" || dock === "log") ? (
+        <View style={styles.sheet}>
+          <View style={styles.sheetHead}>
+            <Pressable onPress={() => { setDock(null); setMenuOpen(false); }}>
+              <Text style={styles.sheetX}>×</Text>
+            </Pressable>
+            <Text style={styles.sheetTitle}>
+              {dock === "search" ? t.searchGo : dock === "filter" ? t.filterTitle : dock === "log" ? t.tripLog : t.help}
+            </Text>
+            {dock === "filter" ? (
               <Pressable
-                style={styles.planBtn}
                 onPress={() => {
-                  setMenuOpen(false);
-                  setTripOpen(true);
-                  setActiveField("origin");
-                  setOrigin({ ...coord, label: t.yourLocation, kind: "gps" });
-                  setOriginQuery(t.yourLocation);
-                  setDestQuery(dest?.name || "");
-                  setSuggests([]);
+                  setBattery(80);
+                  applyRegion("nearby");
+                  setQuery("");
+                  setSearchHits([]);
+                  setOnlyRate(false);
+                  setOnlyHighway(false);
+                  setMinGuns(0);
+                  setDepartMin(new Date().getHours() * 60 + new Date().getMinutes());
                 }}
               >
-                <Text style={styles.goText}>{t.planTrip}</Text>
+                <Text style={styles.clearTxt}>{t.clearAll}</Text>
               </Pressable>
-              <Pressable style={styles.chatMenuBtn} onPress={openChat}>
-                <Text style={styles.chatMenuTxt}>{t.askCharger}</Text>
+            ) : (
+              <View style={{ width: 64 }} />
+            )}
+          </View>
+          {dock === "help" ? (
+            <View style={styles.panel}>
+              <Text style={styles.sheetBody}>{t.helpBody}</Text>
+              <Pressable style={styles.go} onPress={openChat}>
+                <Text style={styles.goText}>{t.askCharger}</Text>
               </Pressable>
-              <Text style={styles.panelKicker}>{t.nearbyRec}</Text>
-              <Text style={styles.panelTitle}>{t.smartSearch}</Text>
               <View style={styles.langRow}>
                 <Text style={styles.muted}>{t.language}</Text>
                 <Chip label={t.chinese} active={lang === "zh"} onPress={() => setLang("zh")} />
                 <Chip label={t.english} active={lang === "en"} onPress={() => setLang("en")} />
               </View>
-              <Text style={styles.muted}>{t.batteryLeft}</Text>
-              <Text style={styles.battery}>{battery}%</Text>
-              <BatterySlider
-                value={battery}
-                onChange={setBattery}
-                onDragStart={() => setMenuScroll(false)}
-                onDragEnd={() => setMenuScroll(true)}
-              />
-              {searchHits.length ? (
-                <View style={styles.hitList}>
-                  {searchHits.slice(0, 8).map((s) => (
-                    <Pressable
-                      key={s.id}
-                      style={[styles.hitRow, dest?.id === s.id && styles.hitOn]}
-                      onPress={() => {
-                        if (dest?.id === s.id) {
-                          unlockStation();
-                          return;
-                        }
-                        setDest(s);
-                        setStatus(t.destStatus(s.name || s.id));
-                        goTo(s.lat, s.lng, 0.04);
-                      }}
-                    >
-                      <Text style={styles.hitName} numberOfLines={1}>
-                        {s.name || s.id}
-                      </Text>
-                      <Text style={styles.hint}>
-                        {cityLabel(s.city, lang)} ·{" "}
-                        {t.kmAway(haversineKm(coord.latitude, coord.longitude, s.lat, s.lng).toFixed(0))}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-              <Pressable style={[styles.go, finding && { opacity: 0.6 }]} onPress={search} disabled={finding}>
-                <Text style={styles.goText}>{finding ? t.finding : t.startSearch}</Text>
-              </Pressable>
-              {dest ? (
-                <Pressable
-                  style={styles.navBtn}
-                  onPress={() => startInAppRoute(dest)}
-                  disabled={routing}
-                >
-                  <Text style={styles.goText} numberOfLines={1}>
-                    {routing ? t.routingLong : t.navTo(dest.name || t.chargerDefault)}
-                  </Text>
-                </Pressable>
-              ) : (
-                <Text style={styles.hint}>{t.pickPin}</Text>
-              )}
-              {routeMeta ? (
-                <View style={styles.routeBox}>
-                  <Text style={styles.routeTitle}>
-                    {t.driveSummary(routeMeta.min, routeMeta.km)}
-                  </Text>
-                  {routeMeta.steps.map((s, i) => (
-                    <Text key={i} style={styles.hint}>
-                      {i + 1}. {s}
-                    </Text>
-                  ))}
-                </View>
-              ) : null}
-              <Text style={styles.hint}>{gpsError || status || t.locatingStatus}</Text>
-              <Pressable style={styles.ghost} onPress={() => setTab("settings")}>
-                <Text>{t.settingsLogout}</Text>
-              </Pressable>
+              <DarkModeRow compact />
             </View>
-          </ScrollView>
+          ) : null}
+          {dock === "search" ? (
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <View style={styles.searchBox}>
+                <TextInput
+                  style={styles.searchField}
+                  placeholder={t.searchPlaceholder}
+                  placeholderTextColor={ink.muted}
+                  value={query}
+                  onChangeText={setQuery}
+                  returnKeyType="search"
+                  onSubmitEditing={runPlaceSearch}
+                />
+                <Pressable onPress={runPlaceSearch}>
+                  <Text style={styles.searchIcon}>⌕</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.sectionTitle}>{choosing ? t.pickOne : t.nearbySpots}</Text>
+              {(searchHits.length ? searchHits : shown).slice(0, 8).map((s) => {
+                const km = haversineKm(coord.latitude, coord.longitude, s.lat, s.lng);
+                return (
+                  <Pressable
+                    key={s.id}
+                    style={[styles.stationCard, dest?.id === s.id && styles.stationOn]}
+                    onPress={() => previewStation(s)}
+                  >
+                    <Text style={styles.bolt}>⚡</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.hitName} numberOfLines={1}>{s.name || s.id}</Text>
+                      <Text style={styles.hint}>
+                        {[cityLabel(s.city, lang), factLine(s)].filter(Boolean).join(" · ") || t.chargerDefault}
+                      </Text>
+                    </View>
+                    <Text style={styles.kmTxt}>~{km < 10 ? km.toFixed(1) : km.toFixed(0)} km</Text>
+                  </Pressable>
+                );
+              })}
+              {dest ? (
+                <Pressable style={styles.applyBtn} onPress={() => startInAppRoute(dest)} disabled={routing}>
+                  <Text style={styles.goText}>{routing ? t.routingLong : t.navTo(dest.name || t.chargerDefault)}</Text>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          ) : null}
+          {dock === "log" ? (
+            <ScrollView>
+              {tripLog.length === 0 ? <Text style={styles.sheetBody}>{t.tripEmpty}</Text> : null}
+              {tripLog.map((row) => (
+                <View key={row.id} style={styles.stationCard}>
+                  <Text style={styles.bolt}>⚡</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.hitName} numberOfLines={1}>{row.name}</Text>
+                    <Text style={styles.hint}>
+                      {new Date(row.at).toLocaleString(lang === "zh" ? "zh-TW" : "en-US", {
+                        month: "numeric",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      {row.km ? ` · ${row.km} km` : ""}
+                      {row.min ? ` · ${row.min}` : ""}
+                    </Text>
+                    {row.estimate != null ? (
+                      <Text style={styles.hint}>{t.fillEstimate(row.estimate)}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+          {dock === "filter" ? (
+            <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={menuScroll}>
+              <View style={styles.filterCard}>
+                <Text style={styles.sectionTitle}>{t.batteryLeft}</Text>
+                <Text style={styles.battery}>{battery}%</Text>
+                <BatterySlider
+                  value={battery}
+                  onChange={setBattery}
+                  onDragStart={() => setMenuScroll(false)}
+                  onDragEnd={() => setMenuScroll(true)}
+                />
+                <Text style={styles.sectionTitle}>{t.departTime}</Text>
+                <View style={styles.departRow}>
+                  <Pressable style={styles.departStep} onPress={() => setDepartMin((m) => m - 15)}>
+                    <Text style={styles.departStepTxt}>−</Text>
+                  </Pressable>
+                  <Text style={styles.battery}>{clockLabel(departMin, lang)}</Text>
+                  <Pressable style={styles.departStep} onPress={() => setDepartMin((m) => m + 15)}>
+                    <Text style={styles.departStepTxt}>＋</Text>
+                  </Pressable>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                  {CITY_PRESETS.map((p) => (
+                    <Chip
+                      key={p.id}
+                      label={p.id === "nearby" ? t.regionNearby : cityLabel(p.city, lang)}
+                      active={regionId === p.id}
+                      onPress={() => applyRegion(p.id)}
+                    />
+                  ))}
+                </ScrollView>
+                <View style={styles.langRow}>
+                  <Chip label={t.charger} active={chip === "charger"} onPress={() => onChip("charger")} />
+                  <Chip label={t.home} active={chip === "home"} onPress={() => onChip("home")} />
+                  <Chip label={t.work} active={chip === "work"} onPress={() => onChip("work")} />
+                  <Chip label={t.food} active={chip === "food"} onPress={() => onChip("food")} />
+                </View>
+                <View style={[styles.langRow, { flexWrap: "wrap" }]}>
+                  <Chip label={t.filterGuns} active={minGuns >= 4} onPress={() => setMinGuns(minGuns >= 4 ? 0 : 4)} />
+                  <Chip label={t.filterRate} active={onlyRate} onPress={() => setOnlyRate((v) => !v)} />
+                  <Chip label={t.filterHighway} active={onlyHighway} onPress={() => setOnlyHighway((v) => !v)} />
+                </View>
+              </View>
+              <Pressable
+                style={styles.applyBtn}
+                onPress={() => void search()}
+                disabled={finding}
+              >
+                <Text style={styles.goText}>{finding ? t.finding : t.applyFilter}</Text>
+              </Pressable>
+            </ScrollView>
+          ) : null}
         </View>
       ) : null}
 
       {!navigating && tripOpen ? (
-        <View style={[styles.tripCard, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <View style={styles.tripCard} pointerEvents="box-none">
           <View style={styles.tripBox}>
             <TextInput
               style={styles.tripInput}
               placeholder={t.typeStart}
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={ink.muted}
               value={originQuery}
               onFocus={() => setActiveField("origin")}
               onChangeText={(txt) => {
                 setOriginQuery(txt);
                 setActiveField("origin");
               }}
+              returnKeyType="search"
+              onSubmitEditing={() => {
+                const typed = originQuery.trim();
+                if (typed.length < 2 || typed === t.yourLocation) return;
+                const ready = suggests[0];
+                if (ready) {
+                  applySuggest(ready, "origin");
+                  return;
+                }
+                void searchTyped(typed, coordRef.current).then((list) => {
+                  setSuggests(list);
+                  if (list[0]) applySuggest(list[0], "origin");
+                  else Alert.alert(t.addressMissTitle, t.addressMissBody);
+                });
+              }}
             />
             <View style={styles.tripDivider} />
             <TextInput
               style={styles.tripInput}
               placeholder={t.typeDest}
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={ink.muted}
               value={destQuery}
               onFocus={() => setActiveField("dest")}
               onChangeText={(txt) => {
@@ -1577,7 +2334,7 @@ export default function MapScreen({ onLogout }: Props) {
                   setPickMode(null);
                 }}
               >
-                <Text style={styles.sheetClose}>{t.close}</Text>
+                <Text style={styles.sheetClose}>{t.closePreview}</Text>
               </Pressable>
             </View>
           </View>
@@ -1625,6 +2382,14 @@ export default function MapScreen({ onLogout }: Props) {
               ) : null}
             </View>
           ) : null}
+          {addressBusy ? <Text style={styles.addressNote}>{t.addressSearching}</Text> : null}
+          {!addressBusy && suggests.length === 0 && (() => {
+            const typed = (activeField === "origin" ? originQuery : destQuery).trim();
+            const preset = typed === t.yourLocation || typed === t.home || typed === t.work;
+            return typed.length >= 2 && !preset;
+          })() ? (
+            <Text style={styles.addressNote}>{t.addressMissBody}</Text>
+          ) : null}
           {suggests.length ? (
             <ScrollView style={styles.suggestScroll} keyboardShouldPersistTaps="handled">
               {suggests.map((item) => (
@@ -1644,14 +2409,12 @@ export default function MapScreen({ onLogout }: Props) {
         </View>
       ) : null}
 
-      {!gpsReady ? <Text style={[styles.loading, { top: insets.top + 56 }]}>{t.locating}</Text> : null}
+      {!gpsReady ? <Text style={styles.loading}>{t.locating}</Text> : null}
       {voice.phase !== "idle" && !(chatOpen && !navigating) ? (
         <Pressable
           style={[
             styles.voicePill,
-            navigating
-              ? { bottom: insets.bottom + 110, left: 12, right: 76 }
-              : { top: insets.top + 52, left: 12, right: 12 },
+            navigating ? { bottom: 120, left: 12, right: 76 } : { top: 104, left: 12, right: 12 },
           ]}
           onPress={tapVoice}
         >
@@ -1698,11 +2461,58 @@ export default function MapScreen({ onLogout }: Props) {
   );
 }
 
-function HeadingArrow() {
+function facingName(heading: number, lang: Lang) {
+  const names =
+    lang === "zh"
+      ? ["北", "東北", "東", "東南", "南", "西南", "西", "西北"]
+      : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  return names[Math.round(heading / 45) % 8];
+}
+
+function CompassRose({
+  heading,
+  mapHeading,
+  lang,
+  navigating = false,
+  onReset,
+  style,
+}: {
+  heading: number;
+  mapHeading: number;
+  lang: Lang;
+  navigating?: boolean;
+  onReset: () => void;
+  style?: object;
+}) {
+  const styles = useStyles();
+  const upright = { transform: [{ rotate: `${mapHeading}deg` }] };
   return (
-    <View style={styles.gPuck}>
-      <View style={styles.gHalo} />
-      <View style={styles.gArrow} />
+    <Pressable style={[styles.compass, navigating && styles.compassNav, style]} onPress={onReset}>
+      <View style={styles.compassTick} />
+      <View style={[styles.compassDial, { transform: [{ rotate: `${-mapHeading}deg` }] }]}>
+        <Text style={[styles.compassLetter, styles.compassN, upright]}>N</Text>
+        <Text style={[styles.compassLetter, styles.compassE, upright]}>E</Text>
+        <Text style={[styles.compassLetter, styles.compassS, upright]}>S</Text>
+        <Text style={[styles.compassLetter, styles.compassW, upright]}>W</Text>
+      </View>
+      <Text style={styles.compassFace}>{facingName(heading, lang)}</Text>
+    </Pressable>
+  );
+}
+
+function HeadingArrow({ navigating }: { navigating: boolean }) {
+  const styles = useStyles();
+  if (navigating) {
+    return (
+      <View style={styles.navPuck}>
+        <View style={styles.navChevron} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.meWrap}>
+      <View style={styles.meBeam} />
+      <View style={styles.meDot} />
     </View>
   );
 }
@@ -1718,19 +2528,23 @@ function Chip({
   onPress: () => void;
   onLongPress?: () => void;
 }) {
+  const { dark } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
       style={[styles.chip, active && styles.chipOn]}
     >
-      <Text style={{ color: active ? "#fff" : "#111", fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: active ? "#fff" : colors(dark).text, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#fff" },
+function makeStyles(dark: boolean) {
+  const p = colors(dark);
+  return StyleSheet.create({
+  root: { flex: 1, backgroundColor: p.bg },
   logo: { fontSize: 20, fontWeight: "700", color: "#16a34a" },
   searchRow: {
     flexDirection: "row",
@@ -1753,24 +2567,24 @@ const styles = StyleSheet.create({
   },
   hitList: { marginBottom: 10, gap: 6 },
   hitRow: {
-    backgroundColor: "#f3f4f6",
+    backgroundColor: p.card,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  hitOn: { backgroundColor: "#dcfce7" },
-  hitName: { fontWeight: "700", color: "#111" },
+  hitOn: { backgroundColor: p.cardOn },
+  hitName: { fontWeight: "700", color: p.text },
   topFloat: {
     position: "absolute",
     top: 52,
     left: 16,
     right: 16,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: p.float,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
   },
-  pickHint: { color: "#166534", fontSize: 12, marginTop: 4, fontWeight: "600" },
+  pickHint: { color: p.greenText, fontSize: 12, marginTop: 4, fontWeight: "600" },
   planBtn: {
     backgroundColor: "#0f766e",
     borderRadius: 20,
@@ -1778,7 +2592,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
   },
-  tripTitle: { fontWeight: "800", fontSize: 18, marginHorizontal: 16, marginBottom: 8 },
+  tripTitle: { fontWeight: "800", fontSize: 18, marginHorizontal: 16, marginBottom: 8, color: p.text },
   tripCard: {
     position: "absolute",
     top: 48,
@@ -1806,16 +2620,25 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   suggestList: {
-    backgroundColor: "#fff",
+    backgroundColor: p.sheet,
     borderRadius: 14,
     marginTop: 8,
     overflow: "hidden",
   },
   suggestScroll: {
-    backgroundColor: "#fff",
+    backgroundColor: p.sheet,
     borderRadius: 14,
     marginTop: 8,
     maxHeight: 220,
+  },
+  addressNote: {
+    marginTop: 8,
+    backgroundColor: p.sheet,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: p.muted,
+    fontSize: 13,
   },
   tripRow: {
     marginHorizontal: 16,
@@ -1827,7 +2650,7 @@ const styles = StyleSheet.create({
   placeRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, marginTop: 8 },
   placeChip: {
     flex: 1,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: p.card,
     borderRadius: 16,
     paddingVertical: 12,
     alignItems: "center",
@@ -1841,13 +2664,25 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     gap: 12,
   },
-  previewSub: { color: "#d1d5db", marginTop: 4, flexShrink: 1 },
-  previewGo: { marginTop: 0, paddingHorizontal: 22 },
+  previewTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  previewClose: { color: "#86efac", fontWeight: "700", fontSize: 13, paddingTop: 6 },
+  previewBack: {
+    borderWidth: 1.5,
+    borderColor: "#86efac",
+    borderRadius: 20,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  previewBackTxt: { color: "#86efac", fontWeight: "700" },
+  previewGo: {
+    backgroundColor: "#16a34a",
+    borderRadius: 20,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  previewSub: { color: "#d1d5db", marginTop: 4 },
   menuFab: {
     backgroundColor: "#16a34a",
     borderRadius: 22,
@@ -1856,46 +2691,23 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   menuFabTxt: { color: "#fff", fontWeight: "800", fontSize: 16 },
-  chatFab: { backgroundColor: "#2563eb" },
-  voiceFab: { backgroundColor: "#7c3aed" },
-  micLive: { backgroundColor: "#dc2626" },
-  navMic: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#7c3aed",
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 6,
-  },
-  navMicTxt: { fontSize: 26, color: "#fff" },
-  voicePill: {
-    position: "absolute",
-    backgroundColor: "rgba(17,24,39,0.92)",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    elevation: 8,
-    zIndex: 40,
-  },
-  voicePillTitle: { color: "#fca5a5", fontWeight: "800", fontSize: 14 },
-  voicePillCaption: { color: "#f9fafb", marginTop: 4, lineHeight: 19 },
+  chatFab: { backgroundColor: "#16a34a" },
   chatMenuBtn: {
     borderWidth: 1.5,
-    borderColor: "#2563eb",
+    borderColor: "#16a34a",
     borderRadius: 20,
     paddingVertical: 12,
     alignItems: "center",
     marginBottom: 12,
   },
-  chatMenuTxt: { color: "#2563eb", fontWeight: "800" },
+  chatMenuTxt: { color: "#16a34a", fontWeight: "800" },
   sheet: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    maxHeight: "58%",
-    backgroundColor: "#fff",
+    maxHeight: "78%",
+    backgroundColor: p.sheet,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingBottom: 20,
@@ -1908,7 +2720,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#d1d5db",
+    backgroundColor: p.handle,
     marginBottom: 6,
   },
   sheetClose: { color: "#16a34a", fontWeight: "700", fontSize: 13 },
@@ -1916,28 +2728,42 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 16,
     right: 16,
-    bottom: 28,
-    backgroundColor: "#2563eb",
+    bottom: 96,
+    backgroundColor: "#16a34a",
     borderRadius: 22,
-    paddingVertical: 14,
+    paddingLeft: 16,
+    paddingRight: 6,
+    paddingVertical: 6,
+    flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    gap: 8,
   },
+  slimMain: { flex: 1, paddingVertical: 8 },
+  slimX: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+  slimXTxt: { color: "#fff", fontSize: 24, fontWeight: "600", lineHeight: 26 },
   chips: { flexDirection: "row", gap: 8, padding: 12, paddingHorizontal: 16 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: p.card,
   },
   chipOn: { backgroundColor: "#16a34a" },
   panel: { paddingHorizontal: 16, paddingBottom: 8 },
   panelKicker: { color: "#16a34a", fontSize: 12, fontWeight: "700" },
-  panelTitle: { fontWeight: "700", marginBottom: 4 },
-  muted: { color: "#6b7280", fontSize: 12 },
+  panelTitle: { fontWeight: "700", marginBottom: 4, color: p.text },
+  muted: { color: p.muted, fontSize: 12 },
+  darkLabel: { color: p.text, fontWeight: "700", fontSize: 16 },
   battery: { fontSize: 22, fontWeight: "700", color: "#16a34a" },
   sliderHit: { height: 36, justifyContent: "center", marginTop: 6, marginBottom: 12 },
-  sliderTrack: { height: 8, borderRadius: 4, backgroundColor: "#e5e7eb", overflow: "hidden" },
+  sliderTrack: { height: 8, borderRadius: 4, backgroundColor: p.line, overflow: "hidden" },
   sliderFill: { height: 8, borderRadius: 4, backgroundColor: "#16a34a" },
   sliderThumb: {
     position: "absolute",
@@ -1957,37 +2783,36 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   navBtn: {
-    backgroundColor: "#2563eb",
+    backgroundColor: "#16a34a",
     borderRadius: 20,
     paddingVertical: 12,
-    paddingHorizontal: 16,
     alignItems: "center",
     marginTop: 8,
   },
   goText: { color: "#fff", fontWeight: "700" },
-  hint: { fontSize: 11, color: "#6b7280", marginTop: 6 },
+  hint: { fontSize: 11, color: p.muted, marginTop: 6 },
   langRow: { flexDirection: "row", alignItems: "center", gap: 8, marginVertical: 8 },
   routeBox: {
     marginTop: 10,
     padding: 10,
-    backgroundColor: "#f0fdf4",
+    backgroundColor: p.soft,
     borderRadius: 12,
   },
-  routeTitle: { fontWeight: "700", color: "#166534", marginBottom: 4 },
+  routeTitle: { fontWeight: "700", color: p.greenText, marginBottom: 4 },
   mapWrap: { flex: 1 },
   map: { flex: 1 },
   floatCol: { position: "absolute", right: 12, bottom: 36, gap: 8, alignItems: "flex-end" },
   floatBtn: {
-    backgroundColor: "#fff",
+    backgroundColor: p.sheet,
     borderRadius: 14,
     padding: 10,
     elevation: 3,
     shadowOpacity: 0.15,
     shadowRadius: 6,
   },
-  floatTxt: { fontSize: 11, textAlign: "center", color: "#111" },
-  loading: { position: "absolute", top: 56, alignSelf: "center", color: "#6b7280" },
-  settingsBody: { padding: 16, color: "#374151" },
+  floatTxt: { fontSize: 11, textAlign: "center", color: p.text },
+  loading: { position: "absolute", top: 56, alignSelf: "center", color: p.muted },
+  settingsBody: { padding: 16, color: p.textBody },
   ghost: { alignItems: "center", padding: 16 },
   navBanner: {
     position: "absolute",
@@ -2016,7 +2841,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   thenTxt: { color: "#fff", fontWeight: "700" },
-  navSide: { position: "absolute", right: 12, bottom: 130, gap: 10 },
+  navSide: { position: "absolute", right: 12, bottom: 188, gap: 10 },
   navSideBtn: {
     width: 48,
     height: 48,
@@ -2048,29 +2873,406 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   endTxt: { color: "#fff", fontWeight: "800", fontSize: 16 },
-  gPuck: {
-    width: 72,
-    height: 84,
+  meWrap: { width: 72, height: 72, alignItems: "center", justifyContent: "center" },
+  meBeam: {
+    position: "absolute",
+    top: 0,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 22,
+    borderRightWidth: 22,
+    borderTopWidth: 46,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderTopColor: "rgba(66,133,244,0.55)",
+  },
+  meDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#1a73e8",
+    borderWidth: 3,
+    borderColor: "#fff",
+  },
+  navPuck: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 3,
+  },
+  navChevron: {
+    width: 0,
+    height: 0,
+    marginBottom: 4,
+    borderLeftWidth: 9,
+    borderRightWidth: 9,
+    borderBottomWidth: 20,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderBottomColor: "#1a73e8",
+  },
+  cluster: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#14b8c4",
+    borderWidth: 3,
+    borderColor: "#0f766e",
     alignItems: "center",
     justifyContent: "center",
   },
-  gHalo: {
-    position: "absolute",
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "rgba(37,99,235,0.38)",
-    bottom: 8,
+  clusterMd: { width: 48, height: 48, borderRadius: 24 },
+  clusterLg: { width: 56, height: 56, borderRadius: 28 },
+  clusterNum: { color: "#fff", fontWeight: "800", fontSize: 16 },
+  pinWrap: { alignItems: "center" },
+  pinLabel: {
+    maxWidth: 168,
+    backgroundColor: "#111827",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginBottom: 4,
   },
-  gArrow: {
+  pinLabelTxt: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  poiDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  poiDotOn: { width: 44, height: 44, borderRadius: 22 },
+  poiGlyph: { fontSize: 16 },
+  placeCard: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 250,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  placeKind: { fontSize: 11, fontWeight: "800" },
+  placeName: { color: "#111827", fontSize: 16, fontWeight: "700", marginTop: 2 },
+  placeMeta: { color: "#6b7280", fontSize: 12, marginTop: 2 },
+  placeX: { color: "#6b7280", fontSize: 22, fontWeight: "700" },
+  pinHead: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#111827",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pinHeadOn: { backgroundColor: "#0f766e" },
+  pinBolt: { color: "#5eead4", fontSize: 14 },
+  pinTail: {
     width: 0,
     height: 0,
-    borderLeftWidth: 18,
-    borderRightWidth: 18,
-    borderBottomWidth: 52,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 8,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
-    borderBottomColor: "#fff",
-    marginBottom: 10,
+    borderTopColor: "#111827",
+    marginTop: -1,
   },
-});
+  pinTailOn: { borderTopColor: "#0f766e" },
+  topBar: {
+    position: "absolute",
+    top: 54,
+    left: 16,
+    right: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  roundBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#166534",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+  },
+  roundIcon: { color: "#fff", fontSize: 24, fontWeight: "700" },
+  pickBanner: {
+    position: "absolute",
+    top: 116,
+    alignSelf: "center",
+    backgroundColor: p.soft,
+    color: p.greenText,
+    overflow: "hidden",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    fontWeight: "700",
+  },
+  compass: {
+    position: "absolute",
+    right: 14,
+    bottom: 168,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: p.sheet,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 3,
+  },
+  compassNav: { right: 4, bottom: 112 },
+  compassDial: { position: "absolute", width: 64, height: 64 },
+  compassLetter: { position: "absolute", fontSize: 11, fontWeight: "800", color: p.textBody },
+  compassN: { top: 4, left: 26, color: "#16a34a" },
+  compassE: { top: 24, right: 5 },
+  compassS: { bottom: 4, left: 27 },
+  compassW: { top: 24, left: 5 },
+  compassTick: {
+    position: "absolute",
+    top: 3,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 4,
+    borderRightWidth: 4,
+    borderBottomWidth: 7,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderBottomColor: "#16a34a",
+    zIndex: 2,
+  },
+  compassFace: { fontSize: 13, fontWeight: "800", color: p.text },
+  gpsChip: {
+    position: "absolute",
+    top: 108,
+    right: 12,
+    backgroundColor: p.sheet,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    elevation: 3,
+    maxWidth: 210,
+  },
+  gpsChipTitle: { color: "#166534", fontSize: 12, fontWeight: "800" },
+  gpsChipTxt: { color: p.text, fontSize: 12, fontWeight: "700" },
+  mapSwitch: {
+    flex: 1,
+    flexDirection: "row",
+    backgroundColor: p.sheet,
+    borderRadius: 18,
+    padding: 3,
+  },
+  mapSwitchBtn: { flex: 1, borderRadius: 15, paddingVertical: 8, alignItems: "center" },
+  mapSwitchOn: { backgroundColor: "#16a34a" },
+  mapSwitchTxt: { color: p.text, fontSize: 13, fontWeight: "700" },
+  mapSwitchTxtOn: { color: "#fff" },
+  exploreCard: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 92,
+    backgroundColor: p.sheet,
+    borderRadius: 18,
+    paddingBottom: 10,
+    elevation: 4,
+  },
+  cruiseCard: {
+    marginHorizontal: 12,
+    backgroundColor: "#ecfdf5",
+    borderRadius: 14,
+    padding: 12,
+    gap: 4,
+  },
+  cruiseTitle: { color: "#166534", fontSize: 16, fontWeight: "800" },
+  cruiseHint: { color: "#166534", fontSize: 12, lineHeight: 18 },
+  cruiseMeta: { color: "#14532d", fontSize: 13, fontWeight: "700", marginTop: 4 },
+  cruiseGo: {
+    marginTop: 8,
+    backgroundColor: "#16a34a",
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  webTools: { position: "absolute", right: 12, bottom: 250, gap: 8, alignItems: "flex-end" },
+  webToolsUp: { bottom: 430 },
+  locateBtnUp: { bottom: 360 },
+  compassUp: { bottom: 430, left: 14, right: undefined },
+  toolBtn: {
+    backgroundColor: p.sheet,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    elevation: 3,
+  },
+  toolOn: { backgroundColor: "#dcfce7" },
+  toolTxt: { color: p.text, fontSize: 12, fontWeight: "800" },
+  micLive: { backgroundColor: "#dc2626" },
+  navMic: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#7c3aed",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 6,
+  },
+  navMicTxt: { fontSize: 22, color: "#fff" },
+  voicePill: {
+    position: "absolute",
+    backgroundColor: "rgba(17,24,39,0.92)",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    elevation: 8,
+    zIndex: 40,
+  },
+  voicePillTitle: { color: "#fca5a5", fontWeight: "800", fontSize: 14 },
+  voicePillCaption: { color: "#f9fafb", marginTop: 4, lineHeight: 19 },
+  departRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
+  departStep: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: p.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  departStepTxt: { color: p.text, fontSize: 20, fontWeight: "700" },
+  locateBtn: {
+    position: "absolute",
+    right: 16,
+    bottom: 108,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: p.sheet,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 3,
+  },
+  locateIcon: { color: "#16a34a", fontSize: 22, fontWeight: "700" },
+  tabBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 84,
+    backgroundColor: p.sheet,
+    borderTopWidth: 1,
+    borderTopColor: p.line,
+    flexDirection: "row",
+    paddingTop: 8,
+    paddingBottom: 18,
+  },
+  tabItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  tabIcon: { color: "#166534", fontSize: 18, fontWeight: "800" },
+  tabLabel: { color: "#166534", fontSize: 11, fontWeight: "700" },
+  drawerWrap: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row" },
+  drawerBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.25)" },
+  drawer: {
+    width: "82%",
+    backgroundColor: p.bg,
+    paddingTop: 64,
+    paddingHorizontal: 12,
+  },
+  drawerHead: {
+    backgroundColor: p.sheet,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 12,
+  },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: p.cardOn,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarTxt: { color: p.greenText, fontSize: 20 },
+  drawerMail: { fontWeight: "700", color: p.text },
+  menuRow: {
+    backgroundColor: p.sheet,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  menuRowTxt: { fontSize: 16, color: p.text },
+  chevron: { color: "#9ca3af", fontSize: 22 },
+  sheetHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  sheetX: { fontSize: 28, color: p.text, width: 32 },
+  sheetTitle: { fontSize: 20, fontWeight: "800", color: p.text },
+  clearTxt: { color: "#16a34a", fontWeight: "700", width: 64, textAlign: "right" },
+  sheetBody: { color: p.textBody, fontSize: 15, lineHeight: 22, paddingHorizontal: 16, paddingVertical: 8 },
+  searchBox: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    backgroundColor: p.card,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  searchField: { flex: 1, paddingVertical: 12, fontSize: 16, color: p.text },
+  searchIcon: { color: "#166534", fontSize: 22, fontWeight: "700" },
+  sectionTitle: { fontWeight: "800", fontSize: 16, marginHorizontal: 16, marginTop: 16, marginBottom: 8, color: p.text },
+  stationCard: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    backgroundColor: p.card,
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  stationOn: { backgroundColor: p.cardOn },
+  bolt: { color: "#16a34a", fontSize: 18 },
+  kmTxt: { color: "#16a34a", fontWeight: "700" },
+  filterCard: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    backgroundColor: p.card,
+    borderRadius: 16,
+    paddingVertical: 8,
+  },
+  applyBtn: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 24,
+    backgroundColor: "#16a34a",
+    borderRadius: 24,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  });
+}

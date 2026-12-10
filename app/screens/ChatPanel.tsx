@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   requestRecordingPermissionsAsync,
   useAudioRecorder,
@@ -28,6 +28,8 @@ import {
   type ChatPlace,
 } from "../chatbot";
 import { useI18n } from "../i18n";
+import { nearbyAnswer, nearbyPlaces } from "../nearby";
+import { colors, useTheme } from "../theme";
 import {
   playListenCue,
   playbackMode,
@@ -77,6 +79,8 @@ export default function ChatPanel({
   onNavigate,
 }: Props) {
   const { t, lang } = useI18n();
+  const { dark } = useTheme();
+  const styles = useMemo(() => makeStyles(dark), [dark]);
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -141,7 +145,20 @@ export default function ChatPanel({
     setDraft("");
 
     let reply: Msg | null = null;
-    if (api.backendConfigured) {
+    // "What's around this charger?" The server doesn't know shops and restaurants,
+    // so answer from OpenStreetMap around the chosen station.
+    const wantsPlaces = /餐廳|咖啡|商場|逛逛|吃|restaurant|cafe|coffee|mall|shop|eat/i.test(text);
+    if (wantsPlaces && dest) {
+      setBusy(true);
+      try {
+        const places = await nearbyPlaces(dest.lat, dest.lng);
+        const name = dest.name || (lang === "zh" ? "這個充電站" : "this charger");
+        reply = { id: `${stamp}-b`, role: "bot", text: nearbyAnswer(lang, name, places), hits: [] };
+      } finally {
+        setBusy(false);
+      }
+    }
+    if (!reply && api.backendConfigured) {
       setBusy(true);
       try {
         const res = await api.chat(
@@ -460,7 +477,7 @@ export default function ChatPanel({
         <TextInput
           style={styles.input}
           placeholder={t.chatPlaceholder}
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors(dark).muted}
           value={draft}
           onChangeText={setDraft}
           returnKeyType="send"
@@ -479,14 +496,16 @@ export default function ChatPanel({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(dark: boolean) {
+  const p = colors(dark);
+  return StyleSheet.create({
   sheet: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     height: "78%",
-    backgroundColor: "#fff",
+    backgroundColor: p.sheet,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     elevation: 24,
@@ -501,41 +520,41 @@ const styles = StyleSheet.create({
     width: 42,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#d1d5db",
+    backgroundColor: p.handle,
     marginBottom: 8,
   },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { fontSize: 18, fontWeight: "800", color: "#111" },
-  subtitle: { fontSize: 12, color: "#6b7280", marginTop: 1 },
-  offlineNote: { fontSize: 11, color: "#9ca3af", marginLeft: 4 },
-  thinking: { color: "#6b7280", fontStyle: "italic" },
+  title: { fontSize: 18, fontWeight: "800", color: p.text },
+  subtitle: { fontSize: 12, color: p.muted, marginTop: 1 },
+  offlineNote: { fontSize: 11, color: p.muted, marginLeft: 4 },
+  thinking: { color: p.muted, fontStyle: "italic" },
   close: { color: "#16a34a", fontWeight: "700" },
   chipRow: { flexGrow: 0 },
   chips: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
-  chip: { backgroundColor: "#eff6ff", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
-  chipTxt: { color: "#1d4ed8", fontWeight: "700", fontSize: 13 },
+  chip: { backgroundColor: p.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
+  chipTxt: { color: p.greenText, fontWeight: "700", fontSize: 13 },
   thread: { flex: 1 },
   threadContent: { paddingHorizontal: 16, paddingBottom: 8, gap: 10 },
   userWrap: { alignItems: "flex-end" },
   botWrap: { alignItems: "flex-start", gap: 8 },
-  userBubble: { maxWidth: "86%", backgroundColor: "#2563eb", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
-  botBubble: { maxWidth: "92%", backgroundColor: "#f3f4f6", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
+  userBubble: { maxWidth: "86%", backgroundColor: "#16a34a", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
+  botBubble: { maxWidth: "92%", backgroundColor: p.card, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
   userTxt: { color: "#fff", lineHeight: 20 },
-  botTxt: { color: "#111", lineHeight: 20 },
-  card: { width: "100%", backgroundColor: "#f8fafc", borderRadius: 14, padding: 12, borderWidth: 1, borderColor: "#e5e7eb" },
-  cardName: { fontWeight: "700", color: "#111" },
-  cardMeta: { color: "#6b7280", marginTop: 2, marginBottom: 8 },
+  botTxt: { color: p.text, lineHeight: 20 },
+  card: { width: "100%", backgroundColor: p.card, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: p.border },
+  cardName: { fontWeight: "700", color: p.text },
+  cardMeta: { color: p.muted, marginTop: 2, marginBottom: 8 },
   cardActions: { flexDirection: "row", gap: 8 },
   ghostBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#2563eb",
+    borderColor: "#16a34a",
     borderRadius: 12,
     paddingVertical: 8,
     alignItems: "center",
   },
-  ghostTxt: { color: "#2563eb", fontWeight: "700", fontSize: 13 },
-  navBtn: { flex: 1, backgroundColor: "#2563eb", borderRadius: 12, paddingVertical: 8, alignItems: "center" },
+  ghostTxt: { color: "#16a34a", fontWeight: "700", fontSize: 13 },
+  navBtn: { flex: 1, backgroundColor: "#16a34a", borderRadius: 12, paddingVertical: 8, alignItems: "center" },
   navTxt: { color: "#fff", fontWeight: "700", fontSize: 13 },
   composer: {
     flexDirection: "row",
@@ -543,22 +562,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#e5e7eb",
+    borderTopColor: p.line,
   },
   input: {
     flex: 1,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: p.card,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: "#111",
+    color: p.text,
   },
   send: { backgroundColor: "#16a34a", borderRadius: 14, paddingHorizontal: 16, justifyContent: "center" },
   sendOff: { opacity: 0.45 },
   mic: {
     width: 44,
     borderRadius: 14,
-    backgroundColor: "#eff6ff",
+    backgroundColor: p.card,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -573,9 +592,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#fef2f2",
+    backgroundColor: dark ? "#450a0a" : "#fef2f2",
   },
   voiceDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#9ca3af" },
   voiceDotLive: { backgroundColor: "#dc2626" },
-  voiceStripTxt: { flex: 1, color: "#991b1b", fontWeight: "600", fontSize: 13 },
+  voiceStripTxt: { flex: 1, color: dark ? "#fecaca" : "#991b1b", fontWeight: "600", fontSize: 13 },
 });
+}
