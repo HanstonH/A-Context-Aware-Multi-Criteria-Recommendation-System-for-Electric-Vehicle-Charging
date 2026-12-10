@@ -60,7 +60,7 @@ function coordsFromRecord(rec: Record<string, unknown>): { lat?: number; lng?: n
   return { lat, lng }
 }
 
-/** 將 Express / 任意 JSON 站點轉成前端 Location */
+/** 將後端（或任意 JSON）站點轉成前端 Location */
 export function mapApiStationToLocation(raw: unknown): Location | null {
   const rec = asRecord(raw)
   if (!rec) return null
@@ -202,7 +202,7 @@ export function applyRecommendations(
       id: String(item.id),
       station_name: item.name ?? `AI 推薦站 #${item.rank}`,
       name: item.name ?? `AI 推薦站 #${item.rank}`,
-      address: item.reason ?? "FastAPI 推薦充電站",
+      address: item.reason ?? "推薦充電站",
       type: "ev-charger",
       latitude: item.lat,
       longitude: item.lng,

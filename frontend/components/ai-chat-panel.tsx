@@ -21,7 +21,14 @@ const WELCOME: ChatMessage = {
     "嗨！我是你的充電樁小幫手 ⚡ 可以問我快充跟慢充的差別、特斯拉適用哪種樁、或怎麼規劃充電路線喔！",
 }
 
-export function AiChatPanel({ stacked = false }: { stacked?: boolean }) {
+interface AiChatPanelProps {
+  stacked?: boolean
+  /** Sent with each question so the assistant can find stations near the user. */
+  location?: { lat: number; lng: number } | null
+  batteryPercent?: number
+}
+
+export function AiChatPanel({ stacked = false, location, batteryPercent }: AiChatPanelProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME])
   const [input, setInput] = useState("")
@@ -58,7 +65,13 @@ export function AiChatPanel({ stacked = false }: { stacked?: boolean }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userMessage: text, history }),
+        body: JSON.stringify({
+          userMessage: text,
+          history,
+          lat: location?.lat,
+          lng: location?.lng,
+          batteryPercent,
+        }),
       })
 
       const data = await res.json()
@@ -78,7 +91,7 @@ export function AiChatPanel({ stacked = false }: { stacked?: boolean }) {
     } finally {
       setIsLoading(false)
     }
-  }, [input, isLoading, messages])
+  }, [input, isLoading, messages, location, batteryPercent])
 
   return (
     <>

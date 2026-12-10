@@ -15,9 +15,8 @@ function envUrl(...keys: string[]): string | undefined {
   return undefined
 }
 
-/** 共用後端網址。優先讀 BACKEND_URL，其次相容舊名 EXPRESS_BACKEND_URL / EXPRESS_API_URL。 */
-export const BACKEND_URL =
-  envUrl("BACKEND_URL", "EXPRESS_BACKEND_URL", "EXPRESS_API_URL") || DEFAULT_BACKEND_URL
+/** 共用後端網址（BACKEND_URL）。 */
+export const BACKEND_URL = envUrl("BACKEND_URL") || DEFAULT_BACKEND_URL
 
 /** 後端若設定了 APP_API_KEY，這裡填同一個值（只在伺服器端使用，不會送到瀏覽器）。 */
 export const BACKEND_API_KEY = (process.env.BACKEND_API_KEY ?? "").trim()

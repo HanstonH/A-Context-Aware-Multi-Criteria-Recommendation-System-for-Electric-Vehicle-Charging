@@ -34,16 +34,28 @@ export function LoginScreen({ onAuthenticated, onContinueAsGuest }: LoginScreenP
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
-    if (!EMAIL_RE.test(email.trim())) return setError("請輸入有效的電子郵件")
-    if (isRegister && password.length < 8) return setError("密碼至少需要 8 個字元")
-    if (!password) return setError("請輸入密碼")
     setError(null)
+
+    // Prototype: 登入 always lets you in. With an existing account's email and
+    // password you're logged in; otherwise (empty fields, no account, wrong
+    // password, backend down) you enter the map as a guest.
+    if (!isRegister) {
+      if (!email.trim() || !password) return onContinueAsGuest()
+      setSubmitting(true)
+      try {
+        onAuthenticated(await login(email.trim(), password))
+      } catch {
+        onContinueAsGuest()
+      }
+      return
+    }
+
+    // Sign-up still checks the details, since it creates a real account.
+    if (!EMAIL_RE.test(email.trim())) return setError("請輸入有效的電子郵件")
+    if (password.length < 8) return setError("密碼至少需要 8 個字元")
     setSubmitting(true)
     try {
-      const user = isRegister
-        ? await register(email.trim(), password, name.trim())
-        : await login(email.trim(), password)
-      onAuthenticated(user)
+      onAuthenticated(await register(email.trim(), password, name.trim()))
     } catch (err) {
       setError(err instanceof Error ? err.message : "發生錯誤，請稍後再試")
       setSubmitting(false)
@@ -162,13 +174,11 @@ export function LoginScreen({ onAuthenticated, onContinueAsGuest }: LoginScreenP
               )}
             </Button>
 
-            <button
-              type="button"
-              onClick={onContinueAsGuest}
-              className="w-full text-sm text-muted-foreground hover:text-foreground hover:underline"
-            >
-              先不登入，直接使用地圖
-            </button>
+            {!isRegister && (
+              <p className="text-xs text-muted-foreground text-center">
+                免帳號也能直接按「登入」使用地圖
+              </p>
+            )}
           </form>
 
           {/* Divider */}

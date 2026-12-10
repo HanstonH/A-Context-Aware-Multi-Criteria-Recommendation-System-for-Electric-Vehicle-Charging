@@ -24,8 +24,17 @@ export interface RecommendPayload {
   }>
 }
 
+export interface ChatPayload {
+  message: string
+  history: Array<{ role: "user" | "assistant"; text: string }>
+  lat: number
+  lng: number
+  batteryPercent: number
+}
+
 const STATIONS_PATH = "/api/stations"
 const RECOMMEND_PATH = "/api/recommend"
+const CHAT_PATH = "/api/chat"
 // The backend returns at most 20; the web map highlights the top 10.
 const RECOMMEND_LIMIT = 10
 
@@ -103,5 +112,35 @@ export async function fetchBackendRecommendationsRaw(
     const message = error instanceof ApiError ? error.message : String(error)
     const status = error instanceof ApiError && error.status >= 400 ? error.status : 502
     throw new ApiError(`無法從後端 (${BACKEND_URL}) 取得推薦：${message}`, status)
+  }
+}
+
+/** AI chat through the shared backend (same assistant, tools and Gemini key as the phone app). */
+export async function fetchBackendChatRaw(
+  payload: ChatPayload,
+  clientIp?: string | null
+): Promise<unknown> {
+  try {
+    return await fetchJson(
+      `${BACKEND_URL}${CHAT_PATH}`,
+      {
+        method: "POST",
+        headers: backendHeaders(clientIp),
+        body: JSON.stringify({
+          message: payload.message,
+          history: payload.history,
+          lat: payload.lat,
+          lng: payload.lng,
+          battery_pct: payload.batteryPercent,
+          lang: "zh",
+        }),
+      },
+      // Gemini may call several tools before answering.
+      60000
+    )
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : String(error)
+    const status = error instanceof ApiError && error.status >= 400 ? error.status : 502
+    throw new ApiError(`無法從後端 (${BACKEND_URL}) 取得 AI 回覆：${message}`, status)
   }
 }

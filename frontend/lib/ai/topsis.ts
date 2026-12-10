@@ -11,7 +11,8 @@ export interface TopsisCandidate {
   availablePots: number
 }
 
-export interface TopsisScored<T extends TopsisCandidate> extends T {
+// A type alias: an interface can't extend a generic type parameter (TS2430).
+export type TopsisScored<T extends TopsisCandidate> = T & {
   topsisScore: number
 }
 

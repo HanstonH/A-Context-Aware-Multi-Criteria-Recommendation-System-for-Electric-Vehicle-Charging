@@ -619,7 +619,7 @@ function GoogleMapInner({
             {isRefreshing ? "刷新中" : "刷新數據"}
           </button>
         )}
-        <AiChatPanel stacked />
+        <AiChatPanel stacked location={currentLocation} batteryPercent={batteryPercent} />
         <button
           type="button"
           onClick={handleLocate}

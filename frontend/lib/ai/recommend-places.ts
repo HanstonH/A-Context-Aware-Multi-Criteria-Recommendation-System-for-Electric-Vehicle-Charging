@@ -38,6 +38,10 @@ export function rankNearbyPlaces(
     }
   })
 
+  // Best first; same context-aware weights as the station ranking.
+  const ranked = topsisRank(enriched, batteryPercent / 100, isAvailableNow)
+  const state = contextStateLabel(batteryPercent / 100, isAvailableNow)
+
   return ranked.map((row, index) => {
     const isRecommended = index < TOP_N
     return {
