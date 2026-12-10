@@ -1,0 +1,3 @@
+# Load-test tools only. Not part of the server (not in backend/requirements.txt).
+locust==2.48.0
+waitress==3.0.2

@@ -16,7 +16,7 @@ import { AvailabilityCountLabel } from "@/components/charger-availability"
 
 export interface LocationCardProps {
   name: string
-  address: string
+  address?: string
   onClick: () => void
   icon?: LucideIcon
   price?: number
